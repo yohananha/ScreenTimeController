@@ -58,6 +58,13 @@ Each TV can only belong to one family at a time, but a family can pair **multipl
 
 ---
 
+## Developer docs
+
+How each flow works end to end (pairing, usage tracking, enforcement, requests, codes, bonus time, the
+trusted clock…), the data model, the security model, and a code-health snapshot: see **[docs/](docs/README.md)**.
+
+---
+
 ## Repository layout
 
 ```

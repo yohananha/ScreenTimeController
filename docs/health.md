@@ -1,0 +1,117 @@
+# Code health
+
+> Snapshot as of **2026-11-28**, `main` at `370dc28` (v0.1.29). 105 commits since 2026-06-17.
+> Refresh with the commands at the bottom.
+
+## Summary
+
+The core of the product (trusted clock, usage accounting, rules, server-side code redemption) is **in good
+shape**. It's pure where it matters, heavily commented with the *why*, and covered by tests. The debt is
+mostly **structural**: two parent clients kept in sync by hand, three copies of the theme, an untested
+enforcement decision, and docs and CI that have drifted from the code.
+
+## Module map
+
+| Module | Src files | Src LOC | Test files | Test LOC | Notes |
+|---|---:|---:|---:|---:|---|
+| `tv/` | 34 | 4,416 | 10 | 1,369 | Pure usage/clock logic well tested; service and overlay not |
+| `shared/` | 37 | 2,416 | 8 | 471 | `FirestoreRepository.kt` (1,027 LOC) has almost no direct tests |
+| `web/` | 92 | 7,516 | 33 | 1,455 | Most components and models tested; screens partially |
+| `mobile/` | 62 | 6,842 | 9 | 771 | Legacy; scheduled for removal |
+| `functions/` | 5 | 900 | 9 | 1,964 | Best-tested module (test LOC > src LOC) + rules tests |
+
+**Largest files**: `FirestoreRepository.kt` (1,027), `BlockOverlayContent.kt` (837),
+`firestoreRepository.ts` (795), `functions/src/index.ts` (642), `SettingsScreen.tsx` (633).
+
+**Hotspots** (changes in the last 90 commits): `EnforcementAccessibilityService.kt` (9),
+`FirestoreRepository.kt` (9), `firestoreRepository.ts` (7), `AppShell.tsx` (6), `BlockOverlayContent.kt` (6).
+The most-changed file is also the one with no tests (below).
+
+## Duplication / parity debt
+
+| Item | Cost | Ends when |
+|---|---|---|
+| `firestoreRepository.ts` ↔ `FirestoreRepository.kt` hand port | Every field or transaction change made twice (e.g. `addBonus` overage math) | `mobile/` is removed; then the Kotlin file only needs its TV half |
+| Models: `web/src/models/*` ↔ `shared/model/*` | Constants such as `UNLIMITED`, lockout limits and defaults repeated | Same, or generate from a schema |
+| Constants repeated across rules, functions and clients (240 min, 5/60 s, package regex) | Silent drift | A shared constants check in CI |
+| Theme: web `colors.ts` + mobile and TV `PeachPlumTokens.kt` | Three edits per token change | Generate from `design/i6c-peach-plum/tokens.json` |
+| Web Sprout-era screens (`/limits`, `/settings`, `/history`) next to the redesign | Two UI generations; `SettingsScreen.tsx` is the 5th-largest file | The redesign absorbs their dialogs |
+
+**Mobile phase-out.** README and TESTING.md gate removal on "web verified at full parity against a real
+Firebase project". There's no written parity checklist yet. Adding one (feature × web ✓/✗) would make the
+gate actionable.
+
+## Test gaps
+
+| Gap | Why it matters |
+|---|---|
+| `EnforcementAccessibilityService.evaluate()`: **no unit test** | It *is* the product: the precedence order ([flow 4](flows/04-enforcement.md)). It's also the top hotspot. Extract it into a pure `EnforcementPolicy.decide(limits, usage, now, bonusActive, pkg)` and test the table |
+| `BlockOverlayController` | WindowManager and lifecycle glue; at least the language-rebuild path deserves an instrumented test |
+| `FirestoreRepository.kt` | Only `SnapshotFields` is tested; `addBonus` math is covered indirectly by `LimitsBonusTest` |
+| **Kover gate is off in CI** | `TESTING.md` says "Coverage gate (≥80%) every PR", but `ci.yml` disables Kover because `koverXmlReport` compiles the release variant, which needs a real OAuth client id. So the 80% gate currently runs only through `scripts/test-all.ps1` |
+| Instrumented UI tests only on `v*` tags | Releases are published by the manual `publish-release.yml`, which doesn't call `release.yml`. Check whether tags are ever pushed separately, or those tests may never run |
+
+## Known risks
+
+| Risk | Severity | Notes |
+|---|---|---|
+| Parent-side dates use the parent device's zone; the TV uses the family zone | Medium | `addBonus`, `setAllowAllDay` and `setInstantLock` write `localIsoDate()` (web) or `SystemTrustedClock` (mobile). A parent in a different zone from `settings/timezone` (e.g. travelling) can write a date the TV considers yesterday or tomorrow, and it's ignored. Fix: compute "today" in the family zone on the client |
+| Enforcement only while the accessibility service runs | Inherent | Android may kill or disable it; restricted settings block sideloaded builds. Mitigated by the 5-min `lastSeen` heartbeat, which the web shows as "Not responding" ([`DeviceHeartbeat`](../web/src/components/DeviceHeartbeat.tsx)). There's no push when a TV goes stale |
+| Offline TV with its clock set forward | Low | Can't be detected until the next heartbeat (documented in `TvTrustedClock`) |
+| `DailyResetWorker.schedule` uses the device zone and clock | Low | Only the job's timing; `runIfOverdue` and bonus expiry are trusted |
+| `bonusLog` has no TTL | Low | Grows forever; also keeps child-related history beyond the 90-day retention of usage and requests |
+| Debug-signed release APKs | Medium | Fine for beta. Release signing and Play distribution would also remove the restricted-settings problem |
+| `UpdateChecker` hard-codes the repo slug and ignores the pre-release suffix | Low | Forks self-update from upstream |
+
+## Doc drift
+
+Things the docs say that the code doesn't do (fix in the README):
+
+- Invite codes are described as "6-digit". They're **8 characters** (`ABCD-EFGH` alphabet), see `codes.ts`.
+- The role table says members can "view limits and approve requests". The rules let `user` **edit limits**
+  too (`isMemberOf`).
+- `redeemCode` "lockout after 5 wrong attempts" omits the escalation to a parent-only lock on the 3rd
+  lockout within 24 h.
+- Cloud Functions table is missing `deleteFamily` / `deleteAccount`.
+- TESTING.md's Kover gate (see Test gaps).
+- `LimitsProvider.kt` comment still talks about "Phase 2 / Phase 4".
+- Root `plan.md` was the completed Sprout v4 font plan; moved to `docs/archive/`.
+
+## Cleanup candidates
+
+- `HardcodedLimitsProvider` (`shared/.../limits/LimitsProvider.kt`) has no callers.
+- `AppLimitEntity` / `LimitsDao` / `LimitsRepository` are used only by `mobile/`; delete them with it.
+- Web: `index.css` still uses `--sprout-color-*` names and a `Nunito Sans` body font. About 11
+  Nunito/Fredoka references remain under `web/`.
+- `web/package.json` `version` (0.1.3) doesn't track the app version.
+- `.claude/` (local worktrees and settings) isn't in `.gitignore`.
+
+## Suggested backlog (impact ÷ effort)
+
+| # | Item | Impact | Effort |
+|---|---|---|---|
+| 1 | Extract and unit-test the enforcement decision | High | S |
+| 2 | Client "today" in the family zone (web + mobile) | High | S |
+| 3 | Fix README doc drift | Med | XS |
+| 4 | Re-enable the Kover gate in CI (debug-only report, or a stub OAuth id) | Med | S |
+| 5 | Mobile parity checklist, then remove `mobile/` (kills most parity debt) | High | M |
+| 6 | Generate theme tokens from `tokens.json` | Med | M |
+| 7 | TTL on `bonusLog` | Low | XS |
+| 8 | Delete dead code (`HardcodedLimitsProvider`, Sprout CSS names) | Low | XS |
+
+## Refreshing this page
+
+```bash
+# size per module (src vs test)
+for m in tv shared mobile web functions; do
+  src=$(git ls-files "$m" | grep -E '\.(kt|ts|tsx)$' | grep -vE '/(test|androidTest|__tests__)/|\.test\.tsx?$|^functions/test/')
+  tst=$(git ls-files "$m" | grep -E '\.(kt|ts|tsx)$' | grep -E  '/(test|androidTest|__tests__)/|\.test\.tsx?$|^functions/test/')
+  echo "$m $(echo "$src" | wc -l) $(cat $src | wc -l) $(echo "$tst" | grep -c .) $(cat $tst | wc -l)"
+done
+# largest files
+git ls-files | grep -E '\.(kt|ts|tsx|rules)$' | grep -vE '\.test\.|/test/|__tests__' | xargs wc -l | sort -rn | head -12
+# hotspots
+git log -n 90 --name-only --pretty=format: | grep -E '\.(kt|ts|tsx|rules)$' | sort | uniq -c | sort -rn | head -12
+# coverage (local)
+./gradlew testDebugUnitTest koverHtmlReport
+```
