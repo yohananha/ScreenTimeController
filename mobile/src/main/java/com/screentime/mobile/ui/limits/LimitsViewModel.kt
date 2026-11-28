@@ -13,6 +13,8 @@ import com.screentime.shared.model.LockoutSettings
 import com.screentime.shared.model.TimeFrameSchedule
 import com.screentime.shared.model.UsageSnapshot
 import com.screentime.shared.room.LimitsRepository
+import com.screentime.shared.time.TrustedClock
+import com.screentime.shared.time.todayFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -48,18 +51,28 @@ open class LimitsViewModel @Inject constructor(
     private val repo: LimitsRepository,
     private val firestore: FirestoreRepository,
     private val familyIdProvider: FamilyIdProvider,
+    private val clock: TrustedClock,
 ) : ViewModel() {
+
+    /**
+     * Today in the FAMILY's zone (the TV's day, see FamilyZoneClock), as
+     * yyyy-MM-dd. Every date written or compared here must be this one, not
+     * the phone's own date. Ticks so the screen rolls over at midnight.
+     */
+    private val today: StateFlow<String> = clock.todayFlow()
+        .map { it.toString() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), clock.today().toString())
 
     /** A @StringRes to render, or null when there's no error to show. */
     private val _writeError = MutableStateFlow<Int?>(null)
     open val writeError: StateFlow<Int?> = _writeError.asStateFlow()
 
-    private val _todayUsage: StateFlow<UsageSnapshot> = familyIdProvider.familyId
-        .flatMapLatest { familyId ->
-            if (familyId == null) return@flatMapLatest flowOf(UsageSnapshot(LocalDate.now().toString(), emptyMap()))
-            firestore.usageFlow(familyId, LocalDate.now())
+    private val _todayUsage: StateFlow<UsageSnapshot> = combine(familyIdProvider.familyId, today) { id, day -> id to day }
+        .flatMapLatest { (familyId, day) ->
+            if (familyId == null) return@flatMapLatest flowOf(UsageSnapshot(day, emptyMap()))
+            firestore.usageFlow(familyId, LocalDate.parse(day))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UsageSnapshot(LocalDate.now().toString(), emptyMap()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UsageSnapshot(clock.today().toString(), emptyMap()))
 
     open val state: StateFlow<LimitsUiState> = combine(
         combine(repo.observe(), repo.observeInstalledApps(), repo.observeLockout()) { limits, apps, lockout ->
@@ -69,17 +82,18 @@ open class LimitsViewModel @Inject constructor(
             Triple(tf, allDay, lock)
         },
         _todayUsage,
-    ) { (limits, apps, lockout), (timeFrame, allDay, instantLock), usage ->
+        today,
+    ) { (limits, apps, lockout), (timeFrame, allDay, instantLock), usage, day ->
         LimitsUiState(
             limits = limits.perApp.values.sortedBy { it.packageName },
             overallDailyMinutes = limits.overallDailyMinutes,
-            bonusMinutes = limits.bonusFor(LocalDate.now().toString()),
+            bonusMinutes = limits.bonusFor(day),
             availableApps = apps,
             lockout = lockout,
             timeFrame = timeFrame,
-            allowAllDayActive = allDay.date == LocalDate.now().toString(),
+            allowAllDayActive = allDay.date == day,
             allowAllDayIndefinite = allDay.indefinite,
-            instantLocked = instantLock.locked && instantLock.date == LocalDate.now().toString(),
+            instantLocked = instantLock.locked && instantLock.date == day,
             usagePerApp = usage.perAppMillis,
             totalUsageMillis = usage.totalMillis(),
         )
@@ -95,7 +109,7 @@ open class LimitsViewModel @Inject constructor(
     fun addBonus(minutes: Int) = write { repo.addBonus(minutes) }
     fun setLockoutConfig(durationMinutes: Int, mode: LockoutMode) = write { repo.setLockoutConfig(durationMinutes, mode) }
     fun unlockNow() = write { repo.unlockNow() }
-    fun allowAllDay() = write { repo.setAllowAllDay(LocalDate.now().toString()) }
+    fun allowAllDay() = write { repo.setAllowAllDay(clock.today().toString()) }
     fun disallowAllDay() = write { repo.setAllowAllDay(null) }
     fun lockInstantly() = write { repo.setInstantLock(true) }
     fun unlockInstantly() = write { repo.setInstantLock(false) }
@@ -106,7 +120,7 @@ open class LimitsViewModel @Inject constructor(
     }
     fun selectAllowAllDay() = write {
         repo.setInstantLock(false)
-        repo.setAllowAllDay(LocalDate.now().toString())
+        repo.setAllowAllDay(clock.today().toString())
     }
     fun selectDefaultLimits() = write {
         repo.setInstantLock(false)
@@ -119,7 +133,7 @@ open class LimitsViewModel @Inject constructor(
      * accidentally drop out of Allow mode.
      */
     fun setAllowAllDayIndefinite(indefinite: Boolean) = write {
-        repo.setAllowAllDay(LocalDate.now().toString(), indefinite)
+        repo.setAllowAllDay(clock.today().toString(), indefinite)
     }
 
     private fun write(block: suspend () -> Unit) {

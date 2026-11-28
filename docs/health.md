@@ -55,7 +55,7 @@ gate actionable.
 
 | Risk | Severity | Notes |
 |---|---|---|
-| Parent-side dates use the parent device's zone; the TV uses the family zone | Medium | `addBonus`, `setAllowAllDay` and `setInstantLock` write `localIsoDate()` (web) or `SystemTrustedClock` (mobile). A parent in a different zone from `settings/timezone` (e.g. travelling) can write a date the TV considers yesterday or tomorrow, and it's ignored. Fix: compute "today" in the family zone on the client |
+| ~~Parent-side dates use the parent device's zone; the TV uses the family zone~~ | **Fixed 2026-11-28** | Web `useFamilyToday` and mobile `FamilyZoneClock` now compute "today" in `settings/timezone` for usage, instant lock, allow-all-day, bonus and History, and roll over at the family's midnight. Only display labels still use the device date ([flow 8](flows/08-trusted-clock.md#zone)) |
 | Enforcement only while the accessibility service runs | Inherent | Android may kill or disable it; restricted settings block sideloaded builds. Mitigated by the 5-min `lastSeen` heartbeat, which the web shows as "Not responding" ([`DeviceHeartbeat`](../web/src/components/DeviceHeartbeat.tsx)). There's no push when a TV goes stale |
 | Offline TV with its clock set forward | Low | Can't be detected until the next heartbeat (documented in `TvTrustedClock`) |
 | `DailyResetWorker.schedule` uses the device zone and clock | Low | Only the job's timing; `runIfOverdue` and bonus expiry are trusted |
@@ -93,7 +93,7 @@ All fixed on 2026-11-28:
 | # | Item | Impact | Effort |
 |---|---|---|---|
 | ~~1~~ | ~~Extract and unit-test the enforcement decision~~ (done 2026-11-28) | High | S |
-| 2 | Client "today" in the family zone (web + mobile) | High | S |
+| ~~2~~ | ~~Client "today" in the family zone (web + mobile)~~ (done 2026-11-28) | High | S |
 | ~~3~~ | ~~Fix README doc drift~~ (done 2026-11-28) | Med | XS |
 | 4 | Re-enable the Kover gate in CI (debug-only report, or a stub OAuth id) | Med | S |
 | 5 | Mobile parity checklist, then remove `mobile/` (kills most parity debt) | High | M |

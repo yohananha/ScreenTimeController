@@ -59,8 +59,10 @@ reaches the daily-limit step.
 ## Where to change it
 
 - A new limit type: add it to [`Limits`](../../shared/src/main/java/com/screentime/shared/model/Limits.kt),
-  `limitsFlow` (Kotlin) **and** `subscribeLimits` (web), and a rule block in `firestore.rules`. Then give
-  it a place in `EnforcementPolicy.decide()`, add test rows, and update the diagram above.
+  `limitsFlow` (Kotlin), the web repository plus [`useLimits`](../../web/src/hooks/useLimits.ts), and a
+  rule block in `firestore.rules`. If it's date-stamped, the parent clients must stamp it with the
+  family-zone today ([flow 8](08-trusted-clock.md#zone)). Then give it a place in
+  `EnforcementPolicy.decide()`, add test rows, and update the diagram above.
 - A new block reason: `BlockReason` enum, `EnforcementPolicy`, and `BlockOverlayContent`.
 
 ## Gotchas

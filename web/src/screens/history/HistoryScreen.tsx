@@ -9,7 +9,8 @@ import { EmptyState } from '../../components/EmptyState';
 import { ProgressBar } from '../../components/ProgressBar';
 import { useHistory } from '../../hooks/useHistory';
 import { totalMillis, type UsageSnapshot } from '../../models/UsageSnapshot';
-import { localIsoDate } from '../../models/localDate';
+import { isoDateDaysBefore } from '../../models/localDate';
+import { useFamilyToday } from '../../hooks/useFamilyToday';
 
 function totalMinutes(snapshot: UsageSnapshot): number {
   return Math.floor(totalMillis(snapshot) / 60_000);
@@ -29,6 +30,8 @@ function appLabelFor(pkg: string): string {
 export function HistoryScreen({ familyId }: { familyId: string }) {
   const { t } = useTranslation();
   const snapshots = useHistory(familyId);
+  // "Today"/"Yesterday" labels follow the TV's day (family zone), like the data.
+  const todayIso = useFamilyToday(familyId);
   const nonEmpty = snapshots.filter((s) => Object.keys(s.perAppMillis).length > 0);
   const hPad = useResponsivePadding();
 
@@ -50,9 +53,9 @@ export function HistoryScreen({ familyId }: { familyId: string }) {
           />
         ) : (
           <>
-            <WeeklyBarChartCard snapshots={snapshots} />
+            <WeeklyBarChartCard snapshots={snapshots} todayIso={todayIso} />
             {nonEmpty.map((snapshot) => (
-              <DayCard key={snapshot.date} snapshot={snapshot} />
+              <DayCard key={snapshot.date} snapshot={snapshot} todayIso={todayIso} />
             ))}
           </>
         )}
@@ -61,10 +64,9 @@ export function HistoryScreen({ familyId }: { familyId: string }) {
   );
 }
 
-function WeeklyBarChartCard({ snapshots }: { snapshots: UsageSnapshot[] }) {
+function WeeklyBarChartCard({ snapshots, todayIso }: { snapshots: UsageSnapshot[]; todayIso: string }) {
   const { t } = useTranslation();
   const maxMinutes = Math.max(1, ...snapshots.map(totalMinutes));
-  const todayIso = localIsoDate();
 
   return (
     <div style={{ background: colors.surface, borderRadius: radius.input, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -105,14 +107,11 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   );
 }
 
-function DayCard({ snapshot }: { snapshot: UsageSnapshot }) {
+function DayCard({ snapshot, todayIso }: { snapshot: UsageSnapshot; todayIso: string }) {
   const { t } = useTranslation();
   const date = new Date(`${snapshot.date}T00:00:00`);
-  const today = new Date();
-  const isToday = date.toDateString() === today.toDateString();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const isYesterday = date.toDateString() === yesterday.toDateString();
+  const isToday = snapshot.date === todayIso;
+  const isYesterday = snapshot.date === isoDateDaysBefore(todayIso, 1);
   const dayLabel = isToday ? t('history.today') : isYesterday ? t('history.yesterday') : date.toLocaleDateString(i18n.language, { weekday: 'long' });
   const dateLabel = date.toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' });
   const total = totalMinutes(snapshot);

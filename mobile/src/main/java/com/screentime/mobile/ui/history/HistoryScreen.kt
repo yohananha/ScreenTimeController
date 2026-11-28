@@ -47,6 +47,7 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
     val snapshots by viewModel.snapshots.collectAsState()
+    val today by viewModel.today.collectAsState()
     val nonEmpty = snapshots.filter { it.perAppMillis.isNotEmpty() }
     val hPad = rememberScreenPadding()
 
@@ -71,8 +72,8 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
             if (nonEmpty.isEmpty()) {
                 item { EmptyState() }
             } else {
-                item { WeeklyBarChartCard(snapshots) }
-                items(nonEmpty, key = { it.date }) { snapshot -> DayCard(snapshot) }
+                item { WeeklyBarChartCard(snapshots, today) }
+                items(nonEmpty, key = { it.date }) { snapshot -> DayCard(snapshot, today) }
             }
         }
     }
@@ -104,9 +105,8 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun WeeklyBarChartCard(snapshots: List<UsageSnapshot>) {
+private fun WeeklyBarChartCard(snapshots: List<UsageSnapshot>, today: LocalDate) {
     val maxMinutes = (snapshots.maxOfOrNull { it.totalMinutes() } ?: 1).coerceAtLeast(1)
-    val today = LocalDate.now()
     val limit = 240 // hardcoded 4h reference like the design
 
     Column(
@@ -183,9 +183,8 @@ private fun statusColorFor(minutes: Int): Color = when {
 }
 
 @Composable
-private fun DayCard(snapshot: UsageSnapshot) {
+private fun DayCard(snapshot: UsageSnapshot, today: LocalDate) {
     val date = LocalDate.parse(snapshot.date)
-    val today = LocalDate.now()
     val dayLabel = when (date) {
         today -> stringResource(R.string.history_today)
         today.minusDays(1) -> stringResource(R.string.history_yesterday)

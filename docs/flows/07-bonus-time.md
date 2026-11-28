@@ -36,9 +36,12 @@ must stay in step. Tests: [`LimitsBonusTest`](../../shared/src/test/java/com/scr
 
 ## Gotchas
 
-- The `date` the parent client writes is **that client's local date**: `localIsoDate()` on web, and
-  `SystemTrustedClock` (device zone) on mobile. The TV compares it against today **in the family time
-  zone**. If a parent's browser is in a different zone from `settings/timezone`, a bonus granted around
-  midnight can be dated "yesterday" from the TV's point of view and silently ignored. The same applies to
-  `allDay.date` and `instantLock.date`. Tracked in [health.md](../health.md#known-risks).
+- The `date` a parent client writes must be **today in the family time zone** (`settings/timezone`),
+  because that's what the TV compares against. Web passes `today` from
+  [`useFamilyToday`](../../web/src/hooks/useFamilyToday.ts) into `addBonus`, `subscribeBonus`,
+  `setInstantLock` and `subscribeInstantLock`. Mobile gets it from `clock.today()` on
+  [`FamilyZoneClock`](../../shared/src/main/java/com/screentime/shared/time/FamilyZoneClock.kt). Never use
+  the browser's or phone's own date here. Until 2026-11-28 both clients did, so a parent in another zone
+  could grant a bonus the TV ignored as "yesterday". The same rule applies to `allDay.date`,
+  `instantLock.date` and the usage doc id.
 - The overage calculation uses the overall limit only. A per-app overage isn't covered.

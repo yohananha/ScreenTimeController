@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import * as repo from '../firebase/firestoreRepository';
 import type { UsageSnapshot } from '../models/UsageSnapshot';
-import { localIsoDateDaysAgo } from '../models/localDate';
+import { isoDateDaysBefore } from '../models/localDate';
+import { useFamilyToday } from './useFamilyToday';
 
 export function useHistory(familyId: string | null) {
   const [snapshots, setSnapshots] = useState<UsageSnapshot[]>([]);
+  // The last 7 days as the TV counts them (family zone), ending today.
+  const today = useFamilyToday(familyId);
 
   useEffect(() => {
     if (!familyId) {
@@ -12,7 +15,7 @@ export function useHistory(familyId: string | null) {
       return;
     }
     const byDate = new Map<string, UsageSnapshot>();
-    const dates = Array.from({ length: 7 }, (_, i) => localIsoDateDaysAgo(i));
+    const dates = Array.from({ length: 7 }, (_, i) => isoDateDaysBefore(today, i));
     const unsubs = dates.map((date) =>
       repo.subscribeUsage(familyId, date, (snap) => {
         byDate.set(date, snap);
@@ -20,7 +23,7 @@ export function useHistory(familyId: string | null) {
       }),
     );
     return () => unsubs.forEach((u) => u());
-  }, [familyId]);
+  }, [familyId, today]);
 
   return snapshots;
 }
