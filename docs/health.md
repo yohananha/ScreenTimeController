@@ -37,9 +37,9 @@ Its decision logic now lives in the pure, tested `EnforcementPolicy` (2026-11-28
 | Theme: web `colors.ts` + mobile and TV `PeachPlumTokens.kt` | Three edits per token change | Generate from `design/i6c-peach-plum/tokens.json` |
 | Web Sprout-era screens (`/limits`, `/settings`, `/history`) next to the redesign | Two UI generations; `SettingsScreen.tsx` is the 5th-largest file | The redesign absorbs their dialogs |
 
-**Mobile phase-out.** README and TESTING.md gate removal on "web verified at full parity against a real
-Firebase project". There's no written parity checklist yet. Adding one (feature × web ✓/✗) would make the
-gate actionable.
+**Mobile phase-out.** The gate is now written down: [mobile-parity.md](mobile-parity.md). As of
+2026-11-28 the web app is **not at parity**. Promote/demote and the 7-day History exist but aren't
+reachable from the web nav, and "keep allowing every day" can't be turned on from web.
 
 ## Test gaps
 
@@ -96,7 +96,7 @@ All fixed on 2026-11-28:
 | ~~2~~ | ~~Client "today" in the family zone (web + mobile)~~ (done 2026-11-28) | High | S |
 | ~~3~~ | ~~Fix README doc drift~~ (done 2026-11-28) | Med | XS |
 | ~~4~~ | ~~Re-enable the Kover gate in CI~~ (done 2026-11-28; 20% ratchet) | Med | S |
-| 5 | Mobile parity checklist, then remove `mobile/` (kills most parity debt) | High | M |
+| 5 | Mobile parity checklist (done 2026-11-28: [3 gaps](mobile-parity.md#gaps-to-close)), close the gaps, then remove `mobile/` (kills most parity debt) | High | M |
 | 6 | Generate theme tokens from `tokens.json` | Med | M |
 | 7 | TTL on `bonusLog` | Low | XS |
 | 8 | Delete dead code (`HardcodedLimitsProvider`, Sprout CSS names) | Low | XS |

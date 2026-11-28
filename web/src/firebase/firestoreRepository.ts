@@ -71,6 +71,7 @@ const FIELD_TF_WINDOWS_BY_DAY = 'windowsByDay';
 const FIELD_TF_START = 'start';
 const FIELD_TF_END = 'end';
 const FIELD_ALLDAY_DATE = 'date';
+const FIELD_ALLDAY_INDEFINITE = 'indefinite';
 const FIELD_INSTANT_LOCKED = 'locked';
 const FIELD_INSTANT_LOCK_DATE = 'date';
 
@@ -191,24 +192,43 @@ export async function setTimeFrame(familyId: string, schedule: TimeFrameSchedule
   });
 }
 
+export interface AllowAllDayState {
+  /** yyyy-MM-dd the allow applies to, or null. */
+  date: string | null;
+  /** "Keep allowing every day" (set from the mobile app): the TV allows regardless of date. */
+  indefinite: boolean;
+}
+
 export function subscribeAllowAllDay(
   familyId: string,
-  cb: (date: string | null) => void,
+  cb: (state: AllowAllDayState) => void,
 ): Unsubscribe {
   const ref = doc(db, 'families', familyId, 'limits', 'allDay');
   return onSnapshot(
     ref,
-    (snap) => cb((snap.data()?.[FIELD_ALLDAY_DATE] as string | undefined) ?? null),
-    () => cb(null),
+    (snap) => {
+      const data = snap.data();
+      cb({
+        date: (data?.[FIELD_ALLDAY_DATE] as string | undefined) ?? null,
+        indefinite: data?.[FIELD_ALLDAY_INDEFINITE] === true,
+      });
+    },
+    () => cb({ date: null, indefinite: false }),
   );
 }
 
-export async function setAllowAllDay(familyId: string, date: string | null): Promise<void> {
+/**
+ * Mirrors FirestoreRepository.setAllowAllDay (Kotlin). Clearing (null date,
+ * not indefinite) deletes BOTH fields: the TV allows while `indefinite` is
+ * true whatever the date, so deleting only `date` left a TV allowed forever
+ * after a parent switched back to default limits.
+ */
+export async function setAllowAllDay(familyId: string, date: string | null, indefinite = false): Promise<void> {
   const ref = doc(db, 'families', familyId, 'limits', 'allDay');
-  if (date === null) {
-    await setDoc(ref, { [FIELD_ALLDAY_DATE]: deleteField() }, { merge: true });
+  if (date === null && !indefinite) {
+    await setDoc(ref, { [FIELD_ALLDAY_DATE]: deleteField(), [FIELD_ALLDAY_INDEFINITE]: deleteField() }, { merge: true });
   } else {
-    await setDoc(ref, { [FIELD_ALLDAY_DATE]: date });
+    await setDoc(ref, { [FIELD_ALLDAY_DATE]: date, [FIELD_ALLDAY_INDEFINITE]: indefinite });
   }
 }
 

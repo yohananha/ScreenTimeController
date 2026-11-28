@@ -38,6 +38,7 @@ describe('RulesScreen', () => {
         lockout: defaultLockoutSettings(),
         timeFrame: DEFAULT_TIME_FRAME_SCHEDULE,
         allowAllDayActive: false,
+        allowAllDayIndefinite: false,
         instantLocked: false,
         usagePerApp: {},
         totalUsageMillis: 0,
