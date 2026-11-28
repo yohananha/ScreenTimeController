@@ -7,8 +7,8 @@ in this codebase.
 |---|---|---|
 | Granted by | Redeeming a code; approving a request | Parent taps "+ time" (Bonus sheet) |
 | Stored | TV only: Room `BonusEntity` + in-memory flow | Firestore `families/{id}/limits/bonus {date, extraMinutes}` + `bonusLog` |
-| Meaning | "Everything is allowed until time *T*" | "Today's per-app and overall limits are each *N* minutes higher" |
-| Bypasses time-frame (allowed hours)? | **Yes** | No |
+| Meaning | "Everything is allowed until time *T*" | "Today's per-app and overall limits are each *N* minutes higher, and allowed hours don't apply today" |
+| Bypasses time-frame (allowed hours)? | **Yes** | **Yes**, while > 0 today (since v0.1.30) |
 | Expires | At *T* (trusted clock); cleared at daily reset | When `date` is no longer today |
 | Code | [`BonusStore.kt`](../../shared/src/main/java/com/screentime/shared/limits/BonusStore.kt) | `addBonus` in `FirestoreRepository.kt` / `firestoreRepository.ts` |
 
