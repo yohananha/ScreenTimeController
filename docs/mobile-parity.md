@@ -1,13 +1,16 @@
 # Mobile → web parity checklist
 
 `mobile/` (the legacy Android parent app) is removed once `web/` does everything it does. This page is
-the gate. It's built from the mobile view models (every action a parent can take) and checked against
-what the web app **actually exposes in its nav** (Today, Rules, Family), not just what its repository
-can do.
+the gate. It compares what a parent can **reach** in each app's screens: mobile's nav (Today, Rules,
+Family, Allowed hours) against web's nav (Today, Rules, Family). It doesn't compare what each repository
+or view model can do, because both apps carry code that no screen uses.
 
-> Status as of **2026-11-28** (v0.1.31). **Not at parity: 3 gaps.** Don't remove `mobile/` yet.
+> Status as of **2026-11-28** (v0.1.31). **At parity for everything mobile users can reach.** What's
+> left before removal is the checklist at the bottom.
 
-Legend: ✅ reachable on web · ⚠️ implemented but not reachable from the nav · ❌ missing
+*Correction:* the first version of this page (#28) compared web with mobile's **view models** and listed
+three gaps. Checking mobile's screens showed none of the three is reachable on mobile either, so they
+aren't parity gaps. They're under [Not in either app](#not-in-either-app).
 
 ## Features
 
@@ -19,7 +22,6 @@ Legend: ✅ reachable on web · ⚠️ implemented but not reachable from the na
 | Family | Join with invite code | ✅ | Onboarding |
 | Family | Generate invite | ✅ | Family |
 | Family | Remove member | ✅ | Family |
-| Family | **Promote / demote member (admin ↔ user)** | ⚠️ | Only on `/settings` (Sprout-era, not linked) |
 | TV | Claim pairing code | ✅ | Family → Pair a TV |
 | TV | Rename TV | ✅ | Family |
 | TV | Unpair TV | ✅ | Family |
@@ -30,35 +32,36 @@ Legend: ✅ reachable on web · ⚠️ implemented but not reachable from the na
 | Limits | Same-day bonus time | ✅ | Today → Add bonus time |
 | Modes | Lock now (instant lock) | ✅ | Today |
 | Modes | Allow all day (today) | ✅ | Today |
-| Modes | **Keep allowing every day (`allDay.indefinite`)** | ❌ | Web shows it as Allow mode and can switch it off, but can't turn it on |
+| Modes | Allow mode set to "every day" by an older mobile build | ✅ | Shown as Allow mode; switching back to default limits clears it |
 | Modes | Back to default limits | ✅ | Today |
 | Requests | Approve / deny (incl. custom minutes) | ✅ | Today → requests strip |
 | Codes | Generate one-time unlock code | ✅ | Unlock sheet |
 | Lockout | Lockout duration and mode | ✅ | Rules |
 | Lockout | Unlock now | ✅ | Rules |
 | Usage | Today's usage per app | ✅ | Today / Rules |
-| Usage | **7-day history** | ⚠️ | Only on `/history`, linked only from the unlinked `/limits` |
 | Account | Delete account / delete family | ✅ | Family → Account |
 | Account | App language (per user) | ✅ | Family |
 | Push | Enable notifications | ✅ | Family (web push; iOS needs the home-screen app) |
 | App | Update prompt | ✅ | Web: reload prompt on new deploy. Mobile: APK self-update (not needed on web) |
 | App | What's new | ✅ | Web: `config/announcement` (different mechanism, same purpose) |
 
-## Gaps to close
+## Not in either app
 
-1. **Promote / demote member.** Add the role toggle to the Family screen's member rows. Owner stays admin;
-   the rules already enforce it.
-2. **7-day history.** Link `/history` from Today or Rules, or rebuild it in the redesign.
-3. **Keep allowing every day.** Add the toggle to Allow mode (`setAllowAllDay(familyId, today, true)`
-   already exists).
+These have code in both apps but no screen in either one. They're possible new features, not parity
+work:
+
+| Feature | Mobile | Web |
+|---|---|---|
+| Promote / demote member | `FamilyMembersSection` takes an `onSetRole` callback, but the row only offers Remove | `setMemberRole` exists; only the unlinked Sprout-era `/settings` imports it |
+| 7-day history | `HistoryScreen` exists but isn't in the nav graph (`MainActivity`) | `/history` exists, linked only from the unlinked `/limits` |
+| Keep allowing every day | `setAllowAllDayIndefinite` has no caller (the toggle from #3 was removed) | Not built |
 
 Fixed on 2026-11-28 while auditing: web's "back to default limits" deleted only `allDay.date`, leaving
-`indefinite` set. A TV that a mobile parent had set to "every day" stayed allowed forever, whatever web
-showed. Web now clears both fields (as Kotlin does), and shows an indefinite allow as Allow mode.
+`indefinite` set. A TV that an older mobile build had set to "every day" stayed allowed forever, whatever
+web showed. Web now clears both fields (as Kotlin does), and shows an indefinite allow as Allow mode.
 
 ## Then, before deleting `mobile/`
 
-- [ ] All gaps above closed (✅)
 - [ ] End-to-end pass on the real Firebase project with web only: onboarding, pair, limit → TV blocks,
       request → push → approve → TV unblocks, code → TV unblocks, lock / allow / every-day, history,
       roles, delete account
