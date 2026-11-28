@@ -11,6 +11,7 @@ code implements things** and **where it's fragile**.
 | [architecture.md](architecture.md) | You're new: modules, who talks to whom, trust boundaries |
 | [data-model.md](data-model.md) | You're adding or changing a Firestore field or a Room table |
 | [health.md](health.md) | You want to know what's risky, duplicated, untested or stale |
+| [mobile-parity.md](mobile-parity.md) | You're closing the gap so `mobile/` can be removed |
 
 ## Flows
 

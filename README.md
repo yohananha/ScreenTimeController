@@ -4,7 +4,7 @@ A parental control system built from two clients that talk to each other through
 
 - **TV app** — runs on the family's Android TV, tracks per-app usage, and blocks apps the moment their daily limit is hit.
 - **Web app** (`web/`) — runs in any browser (including iOS/desktop); parents set limits, approve time requests, generate one-time unlock codes, and manage the family. Replaces the original Android-only mobile app so parents aren't tied to a particular phone platform.
-- **Mobile app** (`mobile/`, being phased out) — the original Android parent app. Kept alongside the web app until the web app reaches full feature parity; see [Repository layout](#repository-layout).
+- **Mobile app** (`mobile/`, being phased out) — the original Android parent app. Kept alongside the web app until the web app reaches full feature parity; see the [parity checklist](docs/mobile-parity.md).
 
 ---
 
@@ -85,7 +85,7 @@ ScreenTimeController/
 
 `:tv` and (for now) `:mobile` depend on `:shared`; `web/` is a standalone npm project, not a Gradle module. Both `web/` and `mobile/` talk to the exact same Firestore collections and Cloud Functions — `web/src/firebase/firestoreRepository.ts` is a line-for-line TypeScript port of `shared/src/main/java/com/screentime/shared/firestore/FirestoreRepository.kt`, so a normal signed-in Firebase Auth user gets identical read/write access regardless of which client they use. Privilege-escalating operations (invite redemption, TV pairing, code redemption) are callable Cloud Functions so the Firestore rules can stay fully locked.
 
-`mobile/` will be removed once `web/` has been verified at full feature parity end-to-end against a real Firebase project (see `TESTING.md`); `tv/`, `shared/`, `functions/`, and `firestore.rules` are unaffected by that migration either way.
+`mobile/` will be removed once `web/` has been verified at full feature parity end-to-end against a real Firebase project (checklist: [docs/mobile-parity.md](docs/mobile-parity.md)); `tv/`, `shared/`, `functions/`, and `firestore.rules` are unaffected by that migration either way.
 
 ---
 

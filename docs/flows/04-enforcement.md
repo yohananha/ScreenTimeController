@@ -70,6 +70,9 @@ reaches the daily-limit step.
 - Keep `EnforcementPolicy` free of Android and I/O. Anything stateful (sending the app home, overlay,
   logging) belongs in the service.
 - The overall limit leaves "nowhere to go", so "Go home" is only offered for a per-app block.
+- `limits/allDay.indefinite` allows whatever the date. Any client that ends Allow mode must delete
+  **both** `date` and `indefinite` (`setAllowAllDay(id, null)` in Kotlin and web). Until 2026-11-28 web
+  only deleted `date`, so a TV set to "every day" from mobile stayed allowed.
 - The minute ticker uses `LocalDateTime.now()` for *cadence only*. That's fine, because no decision uses
   it.
 - Enforcement only exists while the accessibility service is on. Parents see a stale `devices/{id}.lastSeen`

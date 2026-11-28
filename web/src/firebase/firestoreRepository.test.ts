@@ -10,7 +10,14 @@ vi.mock('firebase/firestore', async (importOriginal) => ({
 }));
 
 import { onSnapshot, setDoc } from 'firebase/firestore';
-import { setInstantLock, subscribeBonus, subscribeInstantLock, subscribeTimezone } from './firestoreRepository';
+import {
+  setAllowAllDay,
+  setInstantLock,
+  subscribeAllowAllDay,
+  subscribeBonus,
+  subscribeInstantLock,
+  subscribeTimezone,
+} from './firestoreRepository';
 
 describe('instant lock (web ↔ TV contract)', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -41,6 +48,38 @@ describe('instant lock (web ↔ TV contract)', () => {
     onNext({ data: () => ({ locked: true }) });
     onNext({ data: () => ({ locked: true, date: '2026-10-06' }) });
     expect(cb.mock.calls.map((c) => c[0])).toEqual([true, false, false]);
+  });
+});
+
+describe('allow all day (web ↔ TV contract)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('clearing deletes both date and indefinite, so an every-day allow set on mobile really ends', async () => {
+    await setAllowAllDay('fam', null);
+    expect(setDoc).toHaveBeenCalledWith(
+      'families/fam/limits/allDay',
+      { date: 'DELETE', indefinite: 'DELETE' },
+      { merge: true },
+    );
+  });
+
+  it('allowing today writes the date and turns indefinite off', async () => {
+    await setAllowAllDay('fam', '2026-10-07');
+    expect(setDoc).toHaveBeenCalledWith('families/fam/limits/allDay', { date: '2026-10-07', indefinite: false });
+  });
+
+  it('emits date and indefinite', () => {
+    const cb = vi.fn();
+    subscribeAllowAllDay('fam', cb);
+    const onNext = vi.mocked(onSnapshot).mock.calls[0]![1] as unknown as (snap: { data: () => unknown }) => void;
+    onNext({ data: () => ({ date: '2026-10-07' }) });
+    onNext({ data: () => ({ date: '2026-10-01', indefinite: true }) });
+    onNext({ data: () => undefined });
+    expect(cb.mock.calls.map((c) => c[0])).toEqual([
+      { date: '2026-10-07', indefinite: false },
+      { date: '2026-10-01', indefinite: true },
+      { date: null, indefinite: false },
+    ]);
   });
 });
 

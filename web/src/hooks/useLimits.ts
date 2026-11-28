@@ -20,6 +20,8 @@ export interface LimitsUiState {
   lockout: LockoutSettings;
   timeFrame: TimeFrameSchedule;
   allowAllDayActive: boolean;
+  /** "Keep allowing every day" is on (set from the mobile app; web shows it as Allow mode). */
+  allowAllDayIndefinite: boolean;
   instantLocked: boolean;
   usagePerApp: Record<string, number>;
   totalUsageMillis: number;
@@ -33,6 +35,7 @@ const initialState: LimitsUiState = {
   lockout: defaultLockoutSettings(),
   timeFrame: DEFAULT_TIME_FRAME_SCHEDULE,
   allowAllDayActive: false,
+  allowAllDayIndefinite: false,
   instantLocked: false,
   usagePerApp: {},
   totalUsageMillis: 0,
@@ -88,8 +91,10 @@ export function useLimits(familyId: string | null) {
         partial.bonusMinutes = minutes;
         commit();
       }),
-      repo.subscribeAllowAllDay(familyId, (date) => {
-        partial.allowAllDayActive = date === today;
+      repo.subscribeAllowAllDay(familyId, ({ date, indefinite }) => {
+        // Same test the TV applies (EnforcementPolicy rule 2).
+        partial.allowAllDayActive = indefinite || date === today;
+        partial.allowAllDayIndefinite = indefinite;
         commit();
       }),
       repo.subscribeInstantLock(familyId, today, (locked) => {
