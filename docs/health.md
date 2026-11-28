@@ -25,7 +25,7 @@ enforcement decision, and docs and CI that have drifted from the code.
 
 **Hotspots** (changes in the last 90 commits): `EnforcementAccessibilityService.kt` (9),
 `FirestoreRepository.kt` (9), `firestoreRepository.ts` (7), `AppShell.tsx` (6), `BlockOverlayContent.kt` (6).
-The most-changed file is also the one with no tests (below).
+Its decision logic now lives in the pure, tested `EnforcementPolicy` (2026-11-28).
 
 ## Duplication / parity debt
 
@@ -45,7 +45,7 @@ gate actionable.
 
 | Gap | Why it matters |
 |---|---|
-| `EnforcementAccessibilityService.evaluate()`: **no unit test** | It *is* the product: the precedence order ([flow 4](flows/04-enforcement.md)). It's also the top hotspot. Extract it into a pure `EnforcementPolicy.decide(limits, usage, now, bonusActive, pkg)` and test the table |
+| ~~`EnforcementAccessibilityService.evaluate()`: no unit test~~ | **Fixed 2026-11-28.** Extracted into [`EnforcementPolicy`](../tv/src/main/java/com/screentime/tv/service/EnforcementPolicy.kt), with every precedence rule covered in `EnforcementPolicyTest`. The service glue (send home, overlay) is still untested |
 | `BlockOverlayController` | WindowManager and lifecycle glue; at least the language-rebuild path deserves an instrumented test |
 | `FirestoreRepository.kt` | Only `SnapshotFields` is tested; `addBonus` math is covered indirectly by `LimitsBonusTest` |
 | **Kover gate is off in CI** | `TESTING.md` says "Coverage gate (≥80%) every PR", but `ci.yml` disables Kover because `koverXmlReport` compiles the release variant, which needs a real OAuth client id. So the 80% gate currently runs only through `scripts/test-all.ps1` |
@@ -65,17 +65,19 @@ gate actionable.
 
 ## Doc drift
 
-Things the docs say that the code doesn't do (fix in the README):
+All fixed on 2026-11-28:
 
-- Invite codes are described as "6-digit". They're **8 characters** (`ABCD-EFGH` alphabet), see `codes.ts`.
-- The role table says members can "view limits and approve requests". The rules let `user` **edit limits**
-  too (`isMemberOf`).
-- `redeemCode` "lockout after 5 wrong attempts" omits the escalation to a parent-only lock on the 3rd
-  lockout within 24 h.
-- Cloud Functions table is missing `deleteFamily` / `deleteAccount`.
-- TESTING.md's Kover gate (see Test gaps).
-- `LimitsProvider.kt` comment still talks about "Phase 2 / Phase 4".
-- Root `plan.md` was the completed Sprout v4 font plan; moved to `docs/archive/`.
+- ~~README: invite codes described as "6-digit"~~ → 8 characters, 48 h, single use.
+- ~~README role table: members "view limits"~~ → members can edit limits, codes, bonus and lockout settings.
+  Admins (not only the owner) can promote.
+- ~~README: `redeemCode` lockout without escalation~~ → escalation and parent mode documented.
+- ~~README: Cloud Functions table missing `deleteFamily` / `deleteAccount`~~ → added.
+- ~~README daily-flow table named Sprout-era tabs (Limits, Requests, Codes)~~ → Rules, Today, Unlock, plus
+  the bonus row.
+- ~~TESTING.md claimed the Kover gate runs on every PR~~ → now says local-only until it's re-enabled
+  (backlog #4).
+- ~~`LimitsProvider.kt` "Phase 2 / Phase 4" comment~~ → describes the actual bindings.
+- Root `plan.md` (the completed Sprout v4 font plan) moved to `docs/archive/`.
 
 ## Cleanup candidates
 
@@ -90,9 +92,9 @@ Things the docs say that the code doesn't do (fix in the README):
 
 | # | Item | Impact | Effort |
 |---|---|---|---|
-| 1 | Extract and unit-test the enforcement decision | High | S |
+| ~~1~~ | ~~Extract and unit-test the enforcement decision~~ (done 2026-11-28) | High | S |
 | 2 | Client "today" in the family zone (web + mobile) | High | S |
-| 3 | Fix README doc drift | Med | XS |
+| ~~3~~ | ~~Fix README doc drift~~ (done 2026-11-28) | Med | XS |
 | 4 | Re-enable the Kover gate in CI (debug-only report, or a stub OAuth id) | Med | S |
 | 5 | Mobile parity checklist, then remove `mobile/` (kills most parity debt) | High | M |
 | 6 | Generate theme tokens from `tokens.json` | Med | M |

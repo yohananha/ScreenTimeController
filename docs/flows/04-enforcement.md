@@ -1,7 +1,12 @@
 # Flow 4: Enforcement
 
-The decision "block this app now?" lives in `evaluate()` in
-[`EnforcementAccessibilityService`](../../tv/src/main/java/com/screentime/tv/service/EnforcementAccessibilityService.kt).
+The decision "block this app now?" is a pure function,
+[`EnforcementPolicy.decide()`](../../tv/src/main/java/com/screentime/tv/service/EnforcementPolicy.kt). It returns
+`Allow(reason)` or `Block(reason, nextAllowedAt, canGoHome)`.
+[`EnforcementAccessibilityService.evaluate()`](../../tv/src/main/java/com/screentime/tv/service/EnforcementAccessibilityService.kt)
+supplies the inputs (trusted today and now, limits, home launcher, whether the device bonus is active, a
+lazy usage read) and acts on the result. Every rule below is tested in
+[`EnforcementPolicyTest`](../../tv/src/test/java/com/screentime/tv/service/EnforcementPolicyTest.kt).
 
 ## When evaluation runs
 
@@ -24,16 +29,20 @@ flowchart TD
   AL -- yes --> U3[unblock]
   AL -- no --> BS{BonusStore active?<br/>code / approved request}
   BS -- yes --> U4[unblock]
-  BS -- no --> TF{inside allowed hours?}
+  BS -- no --> TF{inside allowed hours<br/>or same-day bonus > 0?}
   TF -- no --> B2[BLOCK: OutsideHours + next window]
   TF -- yes --> Q{used ≥ perApp + bonus<br/>or total ≥ overall + bonus?}
   Q -- yes --> B3[BLOCK: DailyLimitReached<br/>Go home only if per-app-only]
   Q -- no --> U5[unblock]
 ```
 
-"today" and "now" are always from `TrustedClock` ([flow 8](08-trusted-clock.md)). "bonus" in the last
-step is the same-day `limits/bonus` cap raise. `BonusStore` is the *other* bonus
-([flow 7](07-bonus-time.md)).
+"today" and "now" are always from `TrustedClock` ([flow 8](08-trusted-clock.md)). "Same-day bonus" and
+"bonus" in the last two steps are the `limits/bonus` cap raise. Since v0.1.30, any same-day bonus also
+lifts the allowed-hours block, while still being added to both daily caps. `BonusStore` is the *other*
+bonus ([flow 7](07-bonus-time.md)).
+
+Usage is only read (one `UsageStatsManager` query, or the minute tick's own sample) when the decision
+reaches the daily-limit step.
 
 ## Blocking mechanics
 
@@ -50,14 +59,14 @@ step is the same-day `limits/bonus` cap raise. `BonusStore` is the *other* bonus
 ## Where to change it
 
 - A new limit type: add it to [`Limits`](../../shared/src/main/java/com/screentime/shared/model/Limits.kt),
-  `limitsFlow` (Kotlin) **and** `subscribeLimits` (web), a rule block in `firestore.rules`, then pick its
-  place in the precedence above.
-- A new block reason: `BlockReason` enum and `BlockOverlayContent`.
+  `limitsFlow` (Kotlin) **and** `subscribeLimits` (web), and a rule block in `firestore.rules`. Then give
+  it a place in `EnforcementPolicy.decide()`, add test rows, and update the diagram above.
+- A new block reason: `BlockReason` enum, `EnforcementPolicy`, and `BlockOverlayContent`.
 
 ## Gotchas
 
-- `evaluate()` has **no unit test**. The logic is inline in an `AccessibilityService`
-  ([health.md](../health.md#test-gaps)). Be careful there, or extract it into a pure function first.
+- Keep `EnforcementPolicy` free of Android and I/O. Anything stateful (sending the app home, overlay,
+  logging) belongs in the service.
 - The overall limit leaves "nowhere to go", so "Go home" is only offered for a per-app block.
 - The minute ticker uses `LocalDateTime.now()` for *cadence only*. That's fine, because no decision uses
   it.

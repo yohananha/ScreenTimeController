@@ -188,95 +188,33 @@ class EnforcementAccessibilityService : AccessibilityService() {
 
     private suspend fun evaluate(pkg: String, sampled: Map<String, Long>? = null) {
         val limits = currentLimits.value
-        val perAppLimit = limits.perApp[pkg]
-
-        // Parent-initiated instant lock — absolute override, nothing pierces
-        // it, but it self-clears at midnight rather than staying locked
-        // indefinitely (mirrors allowAllDayDate below).
         // "Today" and "now" are trusted time (TrustedClock), not the device
         // clock — moving the TV's date used to lift an instant lock, re-open
-        // allowed hours, or start a fresh daily quota.
-        val today = trustedClock.today().toString()
-        if (limits.instantLockedDate == today) {
-            Log.d(TAG, "Eval $pkg: instant lock active")
-            block(pkg, BlockReason.InstantLocked)
-            return
-        }
-
-        // Parent toggled "Allow all day" for today, or turned on "keep
-        // allowing every day" — nothing blocks.
-        if (limits.allowAllDayIndefinite || limits.allowAllDayDate == today) {
-            Log.d(TAG, "Eval $pkg: allow-all-day active")
-            unblock()
-            return
-        }
-
-        // The home launcher is never itself blocked outside an instant lock —
-        // it's what's already on screen after backgrounding a blocked app,
-        // not something the child chose to open, so it must not trigger its
-        // own bonus/request flow on top of whatever app sent them here.
-        if (pkg == homeLauncherPackage) {
-            unblock()
-            return
-        }
-
-        // "Always allow" — this app is exempt from per-app and overall limits.
-        if (perAppLimit?.dailyLimitMinutes == Limits.UNLIMITED) {
-            unblock()
-            return
-        }
-
-        // A code redemption or approved request grants N minutes from now,
-        // device-wide, bypassing both daily limits and time-frame schedule.
-        if (bonusStore.isActive()) {
-            Log.d(TAG, "Eval $pkg: device bonus active until ${bonusStore.expiryFor()}")
-            unblock()
-            return
-        }
-
-        // A parent's same-day extra time also lifts the allowed-hours schedule
-        // (it still raises the daily caps below).
-        val bonusMinutesToday = limits.bonusFor(today)
-
-        // Outside allowed hours — block even if daily quota hasn't been used.
-        val now = trustedClock.localNow()
-        if (bonusMinutesToday <= 0 && !limits.timeFrame.isAllowedAt(now)) {
-            val nextLabel = limits.timeFrame.nextAllowedMinute(now)
-                ?.let { clockFormat.timeOfDay(it.toLocalTime()) }
-            Log.d(TAG, "Eval $pkg: outside time-frame schedule, next=$nextLabel")
-            block(pkg, BlockReason.OutsideHours, nextLabel)
-            return
-        }
-
-        // Computed live from UsageStatsManager rather than read back from the
-        // Room cache: the cache is only ever as fresh as the last sample, and
-        // an app switch has to be evaluated against the current second, not
-        // the last tick. On the minute ticker [sampled] is that tick's own
-        // read, so the cadence costs one query rather than two.
-        val perPackage = sampled
-            ?: usageTracker.millisPerPackage(alwaysCount = limits.perApp.keys)
-        val usedMillis = perPackage[pkg] ?: 0L
-        // A parent's same-day bonus raises both caps (stale-dated bonus = 0).
-        val bonusMillis = bonusMinutesToday * 60_000L
-        val perAppExceeded = perAppLimit != null &&
-            usedMillis >= perAppLimit.dailyLimitMinutes * 60_000L + bonusMillis
-
-        val totalMillis = perPackage.values.sum()
-        val overallExceeded = limits.overallDailyMinutes != Limits.UNLIMITED &&
-            totalMillis >= limits.overallDailyMinutes * 60_000L + bonusMillis
-
-        Log.d(
-            TAG,
-            "Eval $pkg: used=${usedMillis}ms total=${totalMillis}ms " +
-                "perAppLimit=${perAppLimit?.dailyLimitMinutes}min overall=${limits.overallDailyMinutes}min",
+        // allowed hours, or start a fresh daily quota. The precedence itself
+        // lives in EnforcementPolicy so it can be unit-tested.
+        val decision = EnforcementPolicy.decide(
+            pkg = pkg,
+            limits = limits,
+            today = trustedClock.today().toString(),
+            now = trustedClock.localNow(),
+            homeLauncherPackage = homeLauncherPackage,
+            deviceBonusActive = bonusStore.isActive(),
+            // Computed live from UsageStatsManager rather than read back from
+            // the Room cache: an app switch has to be evaluated against the
+            // current second, not the last tick. On the minute ticker
+            // [sampled] is that tick's own read, so the cadence costs one
+            // query rather than two. Only queried if the limits are reached.
+            usage = { sampled ?: usageTracker.millisPerPackage(alwaysCount = limits.perApp.keys) },
         )
-
-        if (perAppExceeded || overallExceeded) {
-            // Only an app-specific block offers "Go home": the child can still
-            // use other apps. An exhausted overall limit leaves nowhere to go.
-            block(pkg, BlockReason.DailyLimitReached, canGoHome = perAppExceeded && !overallExceeded)
-        } else {
-            unblock()
+        Log.d(TAG, "Eval $pkg: $decision")
+        when (decision) {
+            is EnforcementDecision.Allow -> unblock()
+            is EnforcementDecision.Block -> block(
+                pkg,
+                decision.reason,
+                nextWindow = decision.nextAllowedAt?.let { clockFormat.timeOfDay(it.toLocalTime()) },
+                canGoHome = decision.canGoHome,
+            )
         }
     }
 

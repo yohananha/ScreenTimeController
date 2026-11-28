@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Source of truth for [Limits]. Phase 2 ships a hardcoded implementation so
- * enforcement can be tested without a mobile app or Firestore. Phase 4
- * swaps the binding for a Firestore-backed one.
+ * Source of truth for [Limits]. The TV binds [FirestoreLimitsProvider] (live
+ * Firestore snapshot). [HardcodedLimitsProvider] below is an unused fixture
+ * left from before Firestore sync existed.
  */
 interface LimitsProvider {
     fun limits(): Flow<Limits>

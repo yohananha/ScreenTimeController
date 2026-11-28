@@ -9,7 +9,7 @@ on GitHub Actions, while slower instrumented UI tests run on release tags.
 | Layer                       | Tool                                   | Runs on              | Module(s)                   |
 | --------------------------- | -------------------------------------- | -------------------- | --------------------------- |
 | JVM unit tests + Robolectric | JUnit4, MockK, Turbine, Truth         | Every PR             | `mobile`, `tv`, `shared`    |
-| Coverage gate (≥80%)        | Kotlinx Kover                          | Every PR             | aggregate                   |
+| Coverage gate (≥80%)        | Kotlinx Kover                          | Local only (see below) | aggregate                 |
 | Web unit/component          | Vitest + React Testing Library         | Every PR             | `web`                       |
 | Cloud Functions             | Jest + firebase-functions-test + Emulator | Every PR          | `functions`                 |
 | Firestore rules             | `@firebase/rules-unit-testing` + Emulator | Every PR          | `firestore.rules`           |
@@ -128,9 +128,13 @@ Vitest + React Testing Library:
 
 ## Coverage threshold
 
-The PR gate runs `./gradlew koverVerify` which fails when aggregated line
-coverage drops below **80%**. Cloud Functions Jest config enforces the same
-80% line / 75% branch threshold per `functions/jest.config.js`.
+`./gradlew koverVerify` fails when aggregated line coverage drops below
+**80%**. It is **not run in CI at the moment**: `koverXmlReport` pulls in the
+release-variant compile, which needs a real OAuth client id from
+`google-services.json` (see the comment in `.github/workflows/ci.yml`). Run it
+locally via `./scripts/test-all.ps1` before opening a PR. Cloud Functions'
+Jest config does enforce an 80% line / 75% branch threshold in CI
+(`functions/jest.config.js`).
 
 To inspect what's not covered:
 
@@ -149,7 +153,7 @@ start build/reports/kover/html/index.html
 - **`google-services.json` missing** — CI provides a stub
   (`.github/workflows/google-services.stub.json`). Locally, drop the real file
   into `mobile/` and `tv/`.
-- **`koverVerify` fails locally but passes in CI** — make sure you ran
+- **`koverVerify` fails unexpectedly** — make sure you ran
   `testDebugUnitTest` first; verify only reads the IC dumps from prior runs.
 
 ## Adding a new test
