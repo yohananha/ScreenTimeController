@@ -114,7 +114,10 @@
     "blockedAllDay": "Blocked all day",
     "allDay": "All day",
     "timesUp": "Time's up",
-    "paused": "Paused"
+    "paused": "Paused",
+    "modeAllowEveryDayCaption": "All limits paused every day until you switch back",
+    "allowEveryDayLabel": "Keep allowing every day",
+    "allowEveryDayDescription": "Otherwise Allow ends at midnight"
   },
   "timeframe": {
     "backAria": "Back",
@@ -165,7 +168,8 @@
     "denyAria": "Deny",
     "byApp": "By app",
     "rulesLink": "Rules",
-    "usageByApp": "Usage by app"
+    "usageByApp": "Usage by app",
+    "historyLink": "History"
   },
   "rules": {
     "subtitle": "What the TV is allowed to do",
@@ -174,7 +178,10 @@
   },
   "family": {
     "subtitle": "Parents and TVs",
-    "secondParent": "Second parent"
+    "secondParent": "Second parent",
+    "makeAdmin": "Make admin",
+    "makeCoParent": "Make co-parent",
+    "adminExplainer": "Admins can invite and remove parents and change their roles."
   },
   "bonus": {
     "add": "Add bonus time",
@@ -292,7 +299,8 @@
     "unpair": "Unpair",
     "rename": "Rename",
     "unpairTv": "Unpair TV",
-    "renameTvTitle": "Rename TV"
+    "renameTvTitle": "Rename TV",
+    "admin": "Admin"
   },
   "errors": {
     "invalidOrExpiredCode": "Invalid or expired code.",

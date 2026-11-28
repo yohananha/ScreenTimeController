@@ -19,13 +19,15 @@ import type { LangTag } from '../../i18n/i18n';
 
 export function FamilyScreen({ familyId, uid }: { familyId: string; uid: string }) {
   const { t } = useTranslation();
-  const { state, removeMember, generateInvite } = useFamily(familyId);
+  const { state, removeMember, setMemberRole, generateInvite } = useFamily(familyId);
   const { devices, state: pairState, claim, reset, rename, unpair } = usePairedDevices(familyId);
   const { select, current } = useLanguage(uid, familyId);
   const notifications = useNotificationStatus(uid);
 
   const [showInvite, setShowInvite] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // The member whose actions sheet (role / remove) is open.
+  const [memberActions, setMemberActions] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<PairedDevice | null>(null);
   const [confirmUnpair, setConfirmUnpair] = useState<string | null>(null);
   const [showPairForm, setShowPairForm] = useState(false);
@@ -64,8 +66,17 @@ export function FamilyScreen({ familyId, uid }: { familyId: string; uid: string 
         const isSelf = memberUid === uid;
         const owner = family ? isOwner(family, memberUid) : false;
         const name = isSelf ? t('settings.you') : (state.displayNames[memberUid] ?? t('family.secondParent'));
-        const caption = isSelf && owner ? t('settings.ownerYou') : owner ? t('settings.owner') : t('settings.coParent');
-        const canRemove = currentIsAdmin && !isSelf && !owner;
+        const memberIsAdmin = family?.members[memberUid] === 'ADMIN';
+        const caption = isSelf && owner
+          ? t('settings.ownerYou')
+          : owner
+            ? t('settings.owner')
+            : memberIsAdmin
+              ? t('settings.admin')
+              : t('settings.coParent');
+        // Admins manage everyone except themselves and the owner (who always
+        // stays admin — firestore.rules enforces the same).
+        const canManage = currentIsAdmin && !isSelf && !owner;
         return (
           <div
             key={memberUid}
@@ -75,9 +86,9 @@ export function FamilyScreen({ familyId, uid }: { familyId: string; uid: string 
               gap: 12,
               height: 62,
               borderTop: index > 0 ? `1px solid ${peachPlumColor.hairline}` : 0,
-              cursor: canRemove ? 'pointer' : 'default',
+              cursor: canManage ? 'pointer' : 'default',
             }}
-            onClick={canRemove ? () => setConfirmRemove(memberUid) : undefined}
+            onClick={canManage ? () => setMemberActions(memberUid) : undefined}
           >
             <span
               style={{
@@ -274,6 +285,45 @@ export function FamilyScreen({ familyId, uid }: { familyId: string; uid: string 
               <AccountSection familyId={familyId} isOwner={family ? isOwner(family, uid) : false} />
             </div>
           </div>
+
+          {memberActions && family && (
+            <Modal onClose={() => setMemberActions(null)}>
+              {(() => {
+                const actionsIsAdmin = family.members[memberActions] === 'ADMIN';
+                return (
+                  <>
+                    <h2 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600, color: peachPlumColor.ink }}>
+                      {state.displayNames[memberActions] ?? t('family.secondParent')}
+                    </h2>
+                    <p style={{ margin: 0, fontSize: 14, color: peachPlumColor.muted }}>
+                      {actionsIsAdmin ? t('settings.admin') : t('settings.coParent')}
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 }}>
+                      <SecondaryButton
+                        onClick={() => {
+                          setMemberRole(memberActions, actionsIsAdmin ? 'USER' : 'ADMIN');
+                          setMemberActions(null);
+                        }}
+                      >
+                        {actionsIsAdmin ? t('family.makeCoParent') : t('family.makeAdmin')}
+                      </SecondaryButton>
+                      <span style={{ fontSize: 13, color: peachPlumColor.muted }}>{t('family.adminExplainer')}</span>
+                      <PrimaryButton
+                        style={{ background: peachPlumColor.over, marginTop: 8 }}
+                        onClick={() => {
+                          setConfirmRemove(memberActions);
+                          setMemberActions(null);
+                        }}
+                      >
+                        {t('settings.removeFromFamily')}
+                      </PrimaryButton>
+                      <SecondaryButton onClick={() => setMemberActions(null)}>{t('common.cancel')}</SecondaryButton>
+                    </div>
+                  </>
+                );
+              })()}
+            </Modal>
+          )}
 
           {confirmRemove && (
             <Modal onClose={() => setConfirmRemove(null)}>

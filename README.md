@@ -44,6 +44,9 @@ All releases: [github.com/yohananha/ScreenTimeController/releases](https://githu
 | Child types the code on the TV block screen | TV |
 | TV unblocks for the extra minutes in the code | TV — automatically |
 | Parent adds same-day bonus time (raises today's limits and lifts allowed hours) | Web app → Today → Add bonus time |
+| Parent pauses all limits every day until switching back | Web app → Today → Allow → *Keep allowing every day* |
+| Parent checks the last 7 days of use | Web app → Today → History |
+| Admin makes another parent an admin (or back to co-parent) | Web app → Family → tap the parent |
 
 Approved requests and codes unlock the whole TV for that many minutes, starting now. Bonus time instead raises today's limits. See [docs/flows/07-bonus-time.md](docs/flows/07-bonus-time.md) for the difference.
 

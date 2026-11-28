@@ -34,6 +34,7 @@ function mockUseLimits(overrides: Partial<ReturnType<typeof useLimits>['state']>
     unlockNow: vi.fn(),
     selectInstantLock: vi.fn(),
     selectAllowAllDay: vi.fn(),
+    setAllowAllDayIndefinite: vi.fn(),
     selectDefaultLimits: vi.fn(),
   });
 }
