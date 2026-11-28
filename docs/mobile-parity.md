@@ -45,16 +45,16 @@ aren't parity gaps. They're under [Not in either app](#not-in-either-app).
 | App | Update prompt | ✅ | Web: reload prompt on new deploy. Mobile: APK self-update (not needed on web) |
 | App | What's new | ✅ | Web: `config/announcement` (different mechanism, same purpose) |
 
-## Not in either app
+## Not in either app (now web-only)
 
-These have code in both apps but no screen in either one. They're possible new features, not parity
-work:
+These had code in both apps but no screen in either one. Since 2026-11-28 the **web** app has them;
+mobile still doesn't, so web is ahead here:
 
 | Feature | Mobile | Web |
 |---|---|---|
-| Promote / demote member | `FamilyMembersSection` takes an `onSetRole` callback, but the row only offers Remove | `setMemberRole` exists; only the unlinked Sprout-era `/settings` imports it |
-| 7-day history | `HistoryScreen` exists but isn't in the nav graph (`MainActivity`) | `/history` exists, linked only from the unlinked `/limits` |
-| Keep allowing every day | `setAllowAllDayIndefinite` has no caller (the toggle from #3 was removed) | Not built |
+| Promote / demote member | `FamilyMembersSection` takes an `onSetRole` callback, but the row only offers Remove | ✅ Family → tap a parent → *Make admin* / *Make co-parent* (admins only; never the owner or yourself) |
+| 7-day history | `HistoryScreen` exists but isn't in the nav graph (`MainActivity`) | ✅ Today → *History*, inside the redesign nav |
+| Keep allowing every day | `setAllowAllDayIndefinite` has no caller (the toggle from #3 was removed) | ✅ Today → Allow → *Keep allowing every day* switch |
 
 Fixed on 2026-11-28 while auditing: web's "back to default limits" deleted only `allDay.date`, leaving
 `indefinite` set. A TV that an older mobile build had set to "every day" stayed allowed forever, whatever

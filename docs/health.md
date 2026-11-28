@@ -35,12 +35,12 @@ Its decision logic now lives in the pure, tested `EnforcementPolicy` (2026-11-28
 | Models: `web/src/models/*` ↔ `shared/model/*` | Constants such as `UNLIMITED`, lockout limits and defaults repeated | Same, or generate from a schema |
 | Constants repeated across rules, functions and clients (240 min, 5/60 s, package regex) | Silent drift | A shared constants check in CI |
 | Theme: web `colors.ts` + mobile and TV `PeachPlumTokens.kt` | Three edits per token change | Generate from `design/i6c-peach-plum/tokens.json` |
-| Web Sprout-era screens (`/limits`, `/settings`, `/history`) next to the redesign | Two UI generations; `SettingsScreen.tsx` is the 5th-largest file | The redesign absorbs their dialogs |
+| Web Sprout-era screens (`/limits`, `/settings`) next to the redesign | Two UI generations; `SettingsScreen.tsx` is the 5th-largest file. History moved into the redesign chrome on 2026-11-28 | The redesign absorbs their dialogs |
 
 **Mobile phase-out.** The gate is written down in [mobile-parity.md](mobile-parity.md). As of
 2026-11-28, web is at parity for everything mobile users can reach. What's left is an end-to-end pass on
 the real project and a farewell mobile build. Three features (promote/demote, 7-day history, "every day"
-allow) have code but no screen in **either** app.
+allow) had no screen in either app; web gained them on 2026-11-28, so web is now ahead of mobile.
 
 ## Test gaps
 

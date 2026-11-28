@@ -35,7 +35,9 @@ sequenceDiagram
    transaction. Every failure returns the same `not-found` (with a `reason`), so wrong guesses learn
    nothing about the code format.
 5. **Roles.** Afterwards, admins change `roles` directly through Firestore (`setMemberRole`,
-   `removeMember`). Rules keep `ownerUid` immutable and the owner always `admin`.
+   `removeMember`). On web: Family → tap a parent → *Make admin* / *Make co-parent* / *Remove from family*
+   ([`FamilyScreen.tsx`](../../web/src/screens/family/FamilyScreen.tsx)). The owner and yourself can't be
+   managed there. Rules keep `ownerUid` immutable and the owner always `admin`.
 
 ## Where to change it
 

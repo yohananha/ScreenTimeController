@@ -8,6 +8,7 @@ import { RequestStrip } from '../../components/RequestStrip';
 import { UsageRow } from '../../components/UsageRow';
 import { PrimaryButton, SecondaryButton } from '../../components/Button';
 import { BonusSheet } from '../../components/BonusSheet';
+import { Switch } from '../../components/Switch';
 import { wideCardStyle } from '../../components/WhiteCard';
 import { RedesignLayout } from '../redesign/RedesignLayout';
 import { useLimits } from '../../hooks/useLimits';
@@ -24,14 +25,16 @@ const LOW_TIME_MINUTES = 10;
 export function TodayScreen({
   familyId,
   onOpenRules,
+  onOpenHistory,
   onOpenFamily,
 }: {
   familyId: string;
   onOpenRules: () => void;
+  onOpenHistory: () => void;
   onOpenFamily: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { state, selectInstantLock, selectAllowAllDay, selectDefaultLimits, addBonus } = useLimits(familyId);
+  const { state, selectInstantLock, selectAllowAllDay, setAllowAllDayIndefinite, selectDefaultLimits, addBonus } = useLimits(familyId);
   const [bonusOpen, setBonusOpen] = useState(false);
   const { state: requestsState, approve, deny } = useRequests(familyId);
   const { devices } = usePairedDevices(familyId);
@@ -67,7 +70,9 @@ export function TodayScreen({
   );
   const caption =
     mode === 'allow'
-      ? t('limits.modeAllowCaption')
+      ? state.allowAllDayIndefinite
+        ? t('limits.modeAllowEveryDayCaption')
+        : t('limits.modeAllowCaption')
       : noLimit
         ? t('today.noDailyLimit')
         : state.bonusMinutes > 0
@@ -129,6 +134,17 @@ export function TodayScreen({
       }}
     />
   );
+  // In Allow mode: keep allowing every day instead of only until midnight.
+  const everyDaySwitch =
+    mode === 'allow' ? (
+      <Switch
+        checked={state.allowAllDayIndefinite}
+        onChange={setAllowAllDayIndefinite}
+        disabled={noTvPaired}
+        label={t('limits.allowEveryDayLabel')}
+        description={t('limits.allowEveryDayDescription')}
+      />
+    ) : null;
   const requestStrip = pendingRequest && (
     <RequestStrip
       title={t('today.requestTitle', { minutes: pendingRequest.requestedMinutes, app: packageDisplayName(pendingRequest.appPackage, state.availableApps) })}
@@ -138,6 +154,33 @@ export function TodayScreen({
       onApprove={() => approve(pendingRequest)}
       onDeny={() => deny(pendingRequest)}
     />
+  );
+  // "History · Rules" in the usage card header: the 7-day view and the
+  // place to change limits, side by side.
+  const linkStyle = { fontSize: 13, fontWeight: 600, color: peachPlumColor.ink, textDecoration: 'none' } as const;
+  const usageLinks = (
+    <span style={{ display: 'flex', gap: 14 }}>
+      <a
+        href="#history"
+        onClick={(e) => {
+          e.preventDefault();
+          onOpenHistory();
+        }}
+        style={linkStyle}
+      >
+        {t('today.historyLink')}
+      </a>
+      <a
+        href="#rules"
+        onClick={(e) => {
+          e.preventDefault();
+          onOpenRules();
+        }}
+        style={linkStyle}
+      >
+        {t('today.rulesLink')}
+      </a>
+    </span>
   );
   const usageRows = state.limits.map((limit, index) => {
     const usedMsForApp = state.usagePerApp[limit.packageName] ?? 0;
@@ -189,6 +232,7 @@ export function TodayScreen({
                     {livePill}
                   </div>
                   {modeTiles}
+                  {everyDaySwitch}
                 </div>
                 <div style={wideCardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -216,16 +260,7 @@ export function TodayScreen({
                 <div style={wideCardStyle}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <span style={{ fontSize: 15, fontWeight: 600, color: peachPlumColor.muted }}>{t('today.usageByApp')}</span>
-                    <a
-                      href="#rules"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenRules();
-                      }}
-                      style={{ fontSize: 13, fontWeight: 600, color: peachPlumColor.ink, textDecoration: 'none' }}
-                    >
-                      {t('today.rulesLink')}
-                    </a>
+                    {usageLinks}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>{usageRows}</div>
                 </div>
@@ -266,23 +301,17 @@ export function TodayScreen({
               <div style={{ marginTop: 10 }}>{livePill}</div>
             </div>
 
-            <div style={{ marginTop: 20 }}>{modeTiles}</div>
+            <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {modeTiles}
+              {everyDaySwitch}
+            </div>
 
             {requestStrip && <div style={{ marginTop: 16 }}>{requestStrip}</div>}
 
             <div style={{ display: 'flex', flexDirection: 'column', marginTop: 22, paddingBottom: 22 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 4 }}>
                 <span style={{ fontSize: 16, fontWeight: 600 }}>{t('today.byApp')}</span>
-                <a
-                  href="#rules"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onOpenRules();
-                  }}
-                  style={{ fontSize: 13, fontWeight: 600, color: peachPlumColor.ink, textDecoration: 'none' }}
-                >
-                  {t('today.rulesLink')}
-                </a>
+                {usageLinks}
               </div>
               {usageRows}
             </div>

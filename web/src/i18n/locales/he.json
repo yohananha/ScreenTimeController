@@ -118,7 +118,10 @@
     "blockedAllDay": "חסום כל היום",
     "allDay": "כל היום",
     "timesUp": "הזמן נגמר",
-    "paused": "מושהה"
+    "paused": "מושהה",
+    "modeAllowEveryDayCaption": "כל המגבלות מושהות כל יום עד שתחזירו אותן",
+    "allowEveryDayLabel": "להמשיך לאפשר כל יום",
+    "allowEveryDayDescription": "אחרת האפשור מסתיים בחצות"
   },
   "timeframe": {
     "backAria": "חזרה",
@@ -169,7 +172,8 @@
     "denyAria": "לדחות",
     "byApp": "לפי אפליקציה",
     "rulesLink": "כללים",
-    "usageByApp": "שימוש לפי אפליקציה"
+    "usageByApp": "שימוש לפי אפליקציה",
+    "historyLink": "היסטוריה"
   },
   "rules": {
     "subtitle": "מה מותר לטלוויזיה",
@@ -178,7 +182,10 @@
   },
   "family": {
     "subtitle": "הורים וטלוויזיות",
-    "secondParent": "הורה נוסף"
+    "secondParent": "הורה נוסף",
+    "makeAdmin": "הפיכה למנהל/ת",
+    "makeCoParent": "הפיכה להורה שותף",
+    "adminExplainer": "מנהלים יכולים להזמין הורים, להסיר אותם ולשנות את התפקיד שלהם."
   },
   "bonus": {
     "add": "הוספת זמן בונוס",
@@ -300,7 +307,8 @@
     "unpair": "ניתוק",
     "rename": "שינוי שם",
     "unpairTv": "ניתוק טלוויזיה",
-    "renameTvTitle": "שינוי שם הטלוויזיה"
+    "renameTvTitle": "שינוי שם הטלוויזיה",
+    "admin": "מנהל/ת"
   },
   "errors": {
     "invalidOrExpiredCode": "קוד לא תקין או שפג תוקפו.",

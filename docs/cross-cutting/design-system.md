@@ -20,9 +20,11 @@ pixel on the real panel ([`ReferenceDensityTest`](../../tv/src/test/java/com/scr
 
 - Rubik is the only family on mobile and TV, exported as `RubikFont`. Inline references must use it, not
   the retired `FredokaFont` / `NunitoFont`.
-- Web routes `/today`, `/rules` and `/family` are the redesign and use `RedesignLayout` (NavPill/SideRail).
-  `/limits`, `/settings` and `/history` are Sprout-era screens. They're still routable and reused for edit
-  dialogs, but aren't linked from the nav (`AppShell.tsx`).
+- Web routes `/today`, `/rules`, `/family` and `/history` (linked from Today) use `RedesignLayout`
+  (NavPill/SideRail). History's cards are still the Sprout-era layout on Peach-Plum surfaces.
+  `/limits` and `/settings` are Sprout-era screens. They're still routable and reused for edit dialogs,
+  but aren't linked from the nav (`AppShell.tsx`).
+- On/off settings use [`Switch`](../../web/src/components/Switch.tsx) (`role="switch"`, RTL-aware).
 
 ## Known leftovers
 

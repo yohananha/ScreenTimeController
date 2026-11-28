@@ -16,7 +16,7 @@ import { TodayScreen } from '../screens/today/TodayScreen';
 import { RulesScreen } from '../screens/rules/RulesScreen';
 import { FamilyScreen } from '../screens/family/FamilyScreen';
 
-const REDESIGN_ROUTES = new Set(['today', 'rules', 'family']);
+const REDESIGN_ROUTES = new Set(['today', 'rules', 'family', 'history']);
 
 export function AppShell({ uid, familyId }: { uid: string; familyId: string }) {
   const navigate = useNavigate();
@@ -24,9 +24,10 @@ export function AppShell({ uid, familyId }: { uid: string; familyId: string }) {
   const currentRoute = location.pathname.split('/')[1] || 'today';
   // Today/Rules/Family (design/i6c-peach-plum) are the primary experience now
   // and manage their own chrome (RedesignLayout: glows, NavPill/SideRail,
-  // Unlock sheet) instead of the Sprout-era 4-tab bar below. /limits and
-  // /settings stay routable — Rules and Family reuse their edit dialogs and
-  // hook wiring — but are no longer linked from any nav.
+  // Unlock sheet) instead of the Sprout-era 4-tab bar below. History (linked
+  // from Today) uses the same chrome. /limits and /settings stay routable —
+  // Rules and Family reuse their edit dialogs and hook wiring — but are no
+  // longer linked from any nav.
   const isRedesign = REDESIGN_ROUTES.has(currentRoute);
 
   // Keep this browser's push token current for the signed-in parent (no-op
@@ -66,10 +67,17 @@ export function AppShell({ uid, familyId }: { uid: string; familyId: string }) {
           />
           <Route path="/limits/timeframe" element={<TimeFrameScreen familyId={familyId} onBack={() => navigate('/limits')} />} />
           <Route path="/settings" element={<SettingsScreen familyId={familyId} uid={uid} />} />
-          <Route path="/history" element={<HistoryScreen familyId={familyId} />} />
+          <Route path="/history" element={<HistoryScreen familyId={familyId} onBack={() => navigate('/today')} />} />
           <Route
             path="/today"
-            element={<TodayScreen familyId={familyId} onOpenRules={() => navigate('/rules')} onOpenFamily={() => navigate('/family')} />}
+            element={
+              <TodayScreen
+                familyId={familyId}
+                onOpenRules={() => navigate('/rules')}
+                onOpenHistory={() => navigate('/history')}
+                onOpenFamily={() => navigate('/family')}
+              />
+            }
           />
           <Route
             path="/rules"
