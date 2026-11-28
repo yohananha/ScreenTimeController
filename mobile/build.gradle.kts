@@ -17,8 +17,8 @@ android {
         applicationId = "com.screentime.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 29
-        versionName = "0.1.30"
+        versionCode = 30
+        versionName = "0.1.31"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
