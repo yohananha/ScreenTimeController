@@ -6,7 +6,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
 Write-Host "==> Android JVM tests + coverage" -ForegroundColor Cyan
-./gradlew --no-daemon testDebugUnitTest koverXmlReport koverVerify
+./gradlew --no-daemon testDebugUnitTest :koverXmlReportCi :koverVerifyCi
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "==> Cloud Functions (emulator + Jest)" -ForegroundColor Cyan

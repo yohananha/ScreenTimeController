@@ -9,7 +9,7 @@ on GitHub Actions, while slower instrumented UI tests run on release tags.
 | Layer                       | Tool                                   | Runs on              | Module(s)                   |
 | --------------------------- | -------------------------------------- | -------------------- | --------------------------- |
 | JVM unit tests + Robolectric | JUnit4, MockK, Turbine, Truth         | Every PR             | `mobile`, `tv`, `shared`    |
-| Coverage gate (≥80%)        | Kotlinx Kover                          | Local only (see below) | aggregate                 |
+| Coverage floor (≥20%, ratchet) | Kotlinx Kover                       | Every PR             | aggregate (debug)           |
 | Web unit/component          | Vitest + React Testing Library         | Every PR             | `web`                       |
 | Cloud Functions             | Jest + firebase-functions-test + Emulator | Every PR          | `functions`                 |
 | Firestore rules             | `@firebase/rules-unit-testing` + Emulator | Every PR          | `firestore.rules`           |
@@ -33,9 +33,9 @@ on GitHub Actions, while slower instrumented UI tests run on release tags.
 ### Per-layer
 
 ```powershell
-# Android JVM tests + coverage check (the PR gate)
-./gradlew testDebugUnitTest koverXmlReport koverVerify
-# HTML report: build/reports/kover/html/index.html
+# Android JVM tests + coverage floor (the same command CI runs)
+./gradlew testDebugUnitTest :koverXmlReportCi :koverVerifyCi
+# HTML report: ./gradlew :koverHtmlReportCi → build/reports/kover/htmlCi/index.html
 
 # Web app (Vitest)
 cd web
@@ -128,20 +128,30 @@ Vitest + React Testing Library:
 
 ## Coverage threshold
 
-`./gradlew koverVerify` fails when aggregated line coverage drops below
-**80%**. It is **not run in CI at the moment**: `koverXmlReport` pulls in the
-release-variant compile, which needs a real OAuth client id from
-`google-services.json` (see the comment in `.github/workflows/ci.yml`). Run it
-locally via `./scripts/test-all.ps1` before opening a PR. Cloud Functions'
-Jest config does enforce an 80% line / 75% branch threshold in CI
-(`functions/jest.config.js`).
+CI runs `./gradlew :koverVerifyCi` on every PR. It fails when the **merged
+line coverage of `tv`, `shared` and `mobile` (debug variant)** drops below the
+floor in the root `build.gradle.kts`.
+
+- **The floor is a ratchet, not a target.** Coverage was 22.8% lines / 24.8%
+  branches on 2026-11-28, so the floor is 20%. When you raise coverage, raise
+  `minBound` too, keeping a couple of points of headroom. Removing `mobile/`
+  (about 2% covered) will lift the number noticeably.
+- **Why the `ci` variant:** each module declares a Kover variant `ci` that
+  wraps its `debug` build type, and the root merges them. The default
+  `koverXmlReport` / `koverVerify` cover *every* variant, so they compile
+  `release`. That needs a real OAuth client id from `google-services.json`,
+  which fails against CI's stub. This is why the gate used to be off in CI.
+- Cloud Functions' Jest config enforces 80% lines / 70% branches / 80%
+  functions in CI (`functions/jest.config.js`).
 
 To inspect what's not covered:
 
 ```powershell
-./gradlew koverHtmlReport
-start build/reports/kover/html/index.html
+./gradlew testDebugUnitTest :koverHtmlReportCi
+start build/reports/kover/htmlCi/index.html
 ```
+
+CI also uploads the merged XML report as the `android-coverage` artifact.
 
 ## Troubleshooting
 
@@ -153,8 +163,10 @@ start build/reports/kover/html/index.html
 - **`google-services.json` missing** — CI provides a stub
   (`.github/workflows/google-services.stub.json`). Locally, drop the real file
   into `mobile/` and `tv/`.
-- **`koverVerify` fails unexpectedly** — make sure you ran
+- **`koverVerifyCi` fails unexpectedly** — make sure you ran
   `testDebugUnitTest` first; verify only reads the IC dumps from prior runs.
+  If it reports a real drop below the floor, add tests rather than lowering
+  `minBound`.
 
 ## Adding a new test
 

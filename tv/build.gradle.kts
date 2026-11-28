@@ -89,6 +89,16 @@ android {
     }
 }
 
+// Coverage for CI: the debug variant only. The root build merges this "ci"
+// variant from every module (see :koverVerifyCi in the root build file).
+kover {
+    currentProject {
+        createVariant("ci") {
+            add("debug")
+        }
+    }
+}
+
 dependencies {
     implementation(project(":shared"))
 
