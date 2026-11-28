@@ -48,7 +48,7 @@ gate actionable.
 | ~~`EnforcementAccessibilityService.evaluate()`: no unit test~~ | **Fixed 2026-11-28.** Extracted into [`EnforcementPolicy`](../tv/src/main/java/com/screentime/tv/service/EnforcementPolicy.kt), with every precedence rule covered in `EnforcementPolicyTest`. The service glue (send home, overlay) is still untested |
 | `BlockOverlayController` | WindowManager and lifecycle glue; at least the language-rebuild path deserves an instrumented test |
 | `FirestoreRepository.kt` | Only `SnapshotFields` is tested; `addBonus` math is covered indirectly by `LimitsBonusTest` |
-| **Kover gate is off in CI** | `TESTING.md` says "Coverage gate (≥80%) every PR", but `ci.yml` disables Kover because `koverXmlReport` compiles the release variant, which needs a real OAuth client id. So the 80% gate currently runs only through `scripts/test-all.ps1` |
+| ~~Kover gate is off in CI~~ | **Fixed 2026-11-28.** CI runs `:koverVerifyCi` (merged debug-only variant, so the stub `google-services.json` is enough). The old rule was actually `minBound(0)`, so there was never an 80% gate anywhere. Real merged line coverage is **22.8%**, and the floor is a 20% ratchet. Biggest uncovered areas: `shared/firestore` (1.7%), `mobile/ui/*` (mostly 0%), `tv/service` glue, `shared/update`, `tv/locale` |
 | Instrumented UI tests only on `v*` tags | Releases are published by the manual `publish-release.yml`, which doesn't call `release.yml`. Check whether tags are ever pushed separately, or those tests may never run |
 
 ## Known risks
@@ -95,7 +95,7 @@ All fixed on 2026-11-28:
 | ~~1~~ | ~~Extract and unit-test the enforcement decision~~ (done 2026-11-28) | High | S |
 | ~~2~~ | ~~Client "today" in the family zone (web + mobile)~~ (done 2026-11-28) | High | S |
 | ~~3~~ | ~~Fix README doc drift~~ (done 2026-11-28) | Med | XS |
-| 4 | Re-enable the Kover gate in CI (debug-only report, or a stub OAuth id) | Med | S |
+| ~~4~~ | ~~Re-enable the Kover gate in CI~~ (done 2026-11-28; 20% ratchet) | Med | S |
 | 5 | Mobile parity checklist, then remove `mobile/` (kills most parity debt) | High | M |
 | 6 | Generate theme tokens from `tokens.json` | Med | M |
 | 7 | TTL on `bonusLog` | Low | XS |
@@ -114,6 +114,6 @@ done
 git ls-files | grep -E '\.(kt|ts|tsx|rules)$' | grep -vE '\.test\.|/test/|__tests__' | xargs wc -l | sort -rn | head -12
 # hotspots
 git log -n 90 --name-only --pretty=format: | grep -E '\.(kt|ts|tsx|rules)$' | sort | uniq -c | sort -rn | head -12
-# coverage (local)
-./gradlew testDebugUnitTest koverHtmlReport
+# coverage (same as CI; HTML in build/reports/kover/htmlCi)
+./gradlew testDebugUnitTest :koverLogCi :koverHtmlReportCi
 ```

@@ -37,13 +37,16 @@ jobs:
               cp .github/workflows/google-services.stub.json "$d/google-services.json" || true
             fi
           done
-      - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
-      # Coverage reporting via Kover is wired up but disabled in CI for now
-      # because koverXmlReport drags in the release variant compile (which
-      # requires a real OAuth client id from google-services.json). Run
-      # locally with `./gradlew koverHtmlReport`. Re-enable here once the
-      # release path doesn't depend on dev-only resources.
+      # Coverage uses Kover's merged "ci" variant (debug only): the default
+      # total report also compiles the release variant, which needs a real
+      # OAuth client id that the stub google-services.json doesn't have.
+      - name: Unit tests + coverage gate
+        run: ./gradlew --no-daemon testDebugUnitTest :koverXmlReportCi :koverVerifyCi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-coverage
+          path: build/reports/kover/reportCi.xml
 
   functions:
     name: Cloud Functions tests

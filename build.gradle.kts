@@ -10,8 +10,8 @@ plugins {
     alias(libs.plugins.kover) apply true
 }
 
-// Aggregate coverage across all Android modules and enforce an 80% line-coverage
-// gate on PR builds (`./gradlew koverVerify`).
+// Aggregate coverage across all Android modules and enforce a line-coverage
+// floor on every PR (`./gradlew :koverVerifyCi`, run by CI).
 dependencies {
     kover(project(":mobile"))
     kover(project(":tv"))
@@ -19,13 +19,22 @@ dependencies {
 }
 
 kover {
+    // "ci" = each module's debug variant, merged (every module declares a
+    // matching "ci" variant). CI runs :koverXmlReportCi / :koverVerifyCi.
+    // The default (total) reports also compile the release variant, which
+    // needs a real OAuth client id from google-services.json and fails
+    // against the CI stub — that's why the gate used to be off in CI.
+    currentProject {
+        createVariant("ci") {}
+    }
     reports {
         verify {
             rule {
-                // Temporary baseline of 0% so the gate doesn't block PRs
-                // while the suite is still being grown. Raise to 80 once
-                // coverage stabilises.
-                minBound(0)
+                // Ratchet, not a target: merged line coverage was 22.8% on
+                // 2026-11-28 (mobile/, being removed, is ~2%). The floor stops
+                // it silently dropping; raise it as coverage grows, keeping a
+                // couple of points of headroom. See TESTING.md.
+                minBound(20)
             }
         }
         filters {

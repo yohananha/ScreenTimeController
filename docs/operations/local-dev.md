@@ -11,7 +11,7 @@ details are in [TESTING.md](../../TESTING.md). This page is the short version.
 | TV / mobile | Android Studio → `:tv` / `:mobile` run config (needs `*/google-services.json`) |
 | Everything tested | `./scripts/test-all.ps1` |
 | JVM tests only | `./gradlew testDebugUnitTest` |
-| Coverage | `./gradlew koverHtmlReport` (local only; see [health.md](../health.md#test-gaps)) |
+| Coverage (same gate as CI) | `./gradlew testDebugUnitTest :koverVerifyCi` (HTML: `:koverHtmlReportCi`) |
 | Functions tests | `cd functions && npm test` |
 | Rules tests | `cd functions && npm run test:rules` (Firestore emulator) |
 | Web tests | `cd web && npm test` / `npm run typecheck` / `npm run lint` |
