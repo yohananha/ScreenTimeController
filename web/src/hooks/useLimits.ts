@@ -161,6 +161,16 @@ export function useLimits(familyId: string | null) {
       }),
     [familyId, today, write],
   );
+  /**
+   * "Keep allowing every day" while in Allow mode. Always (re)stamps today's
+   * date too, so switching it off stays in Allow mode for the rest of today
+   * rather than dropping straight back to limits. Mirrors
+   * LimitsViewModel.setAllowAllDayIndefinite (Kotlin).
+   */
+  const setAllowAllDayIndefinite = useCallback(
+    (indefinite: boolean) => familyId && write(() => repo.setAllowAllDay(familyId, today, indefinite)),
+    [familyId, today, write],
+  );
   const selectDefaultLimits = useCallback(
     () =>
       familyId &&
@@ -183,6 +193,7 @@ export function useLimits(familyId: string | null) {
     unlockNow,
     selectInstantLock,
     selectAllowAllDay,
+    setAllowAllDayIndefinite,
     selectDefaultLimits,
   };
 }

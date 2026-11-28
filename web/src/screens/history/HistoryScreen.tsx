@@ -3,8 +3,9 @@ import i18n from '../../i18n/i18n';
 import { colors } from '../../theme/colors';
 import { radius } from '../../theme/radius';
 import { typography } from '../../theme/typography';
-import { useResponsivePadding } from '../../theme/breakpoints';
-import { TopHeader } from '../../components/TopHeader';
+import { peachPlumColor, peachPlumShadow, peachPlumSpacing } from '../../theme/tokens';
+import { BackChevron } from '../../components/Chevron';
+import { RedesignLayout } from '../redesign/RedesignLayout';
 import { EmptyState } from '../../components/EmptyState';
 import { ProgressBar } from '../../components/ProgressBar';
 import { useHistory } from '../../hooks/useHistory';
@@ -27,40 +28,85 @@ function appLabelFor(pkg: string): string {
   return last.charAt(0).toUpperCase() + last.slice(1);
 }
 
-export function HistoryScreen({ familyId }: { familyId: string }) {
+/** Card surface matching the redesign's white cards (Rules/Family). */
+const cardSurface = { background: peachPlumColor.surface, boxShadow: peachPlumShadow.card } as const;
+
+/**
+ * 7-day usage, reached from Today's "History" link. Lives inside the
+ * redesign chrome (NavPill / SideRail) like Today/Rules/Family, so a parent
+ * is never stranded on a screen without the main nav.
+ */
+export function HistoryScreen({ familyId, onBack }: { familyId: string; onBack: () => void }) {
   const { t } = useTranslation();
   const snapshots = useHistory(familyId);
   // "Today"/"Yesterday" labels follow the TV's day (family zone), like the data.
   const todayIso = useFamilyToday(familyId);
   const nonEmpty = snapshots.filter((s) => Object.keys(s.perAppMillis).length > 0);
-  const hPad = useResponsivePadding();
 
   return (
-    <div style={{ minHeight: '100%', background: colors.background, display: 'flex', justifyContent: 'center' }}>
-      <div style={{ width: '100%', maxWidth: 600, padding: `0 ${hPad}px 24px`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <TopHeader familyName={t('topHeader.family')} parentInitial="P" />
-        <div style={{ paddingTop: 4, paddingBottom: 6 }}>
-          <h1 style={{ ...typography.display, color: colors.ink, margin: 0 }}>{t('history.title')}</h1>
-          <p style={{ ...typography.caption, color: colors.inkMuted, marginTop: 5 }}>{t('history.last7Days')}</p>
-        </div>
+    <RedesignLayout active="today" familyId={familyId}>
+      {({ isWide }) => (
+        <div
+          style={{
+            position: 'relative',
+            flexGrow: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            width: '100%',
+            maxWidth: 600,
+            margin: '0 auto',
+            padding: isWide
+              ? `36px ${peachPlumSpacing.webGutter}px`
+              : `${peachPlumSpacing.phoneTopInset}px ${peachPlumSpacing.phoneGutter}px 120px`,
+            boxSizing: 'border-box',
+          }}
+        >
+          <button
+            onClick={onBack}
+            style={{
+              alignSelf: 'flex-start',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: 0,
+              border: 0,
+              background: 'transparent',
+              color: peachPlumColor.ink,
+              fontSize: 14,
+              fontWeight: 600,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <BackChevron />
+            {t('today.navToday')}
+          </button>
+          <div style={{ paddingTop: 4, paddingBottom: 6 }}>
+            <h1 style={{ fontSize: 34, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.03em', color: peachPlumColor.ink, margin: 0 }}>
+              {t('history.title')}
+            </h1>
+            <p style={{ fontSize: 14, fontWeight: 500, color: peachPlumColor.muted, margin: '6px 0 0' }}>{t('history.last7Days')}</p>
+          </div>
 
-        {nonEmpty.length === 0 ? (
-          <EmptyState
-            icon={<span style={{ fontSize: 36, color: colors.positiveText }}>✓</span>}
-            iconBg={colors.positiveContainer}
-            title={t('history.noUsageTitle')}
-            subtitle={t('history.noUsageSubtitle')}
-          />
-        ) : (
-          <>
-            <WeeklyBarChartCard snapshots={snapshots} todayIso={todayIso} />
-            {nonEmpty.map((snapshot) => (
-              <DayCard key={snapshot.date} snapshot={snapshot} todayIso={todayIso} />
-            ))}
-          </>
-        )}
-      </div>
-    </div>
+          {nonEmpty.length === 0 ? (
+            <EmptyState
+              icon={<span style={{ fontSize: 36, color: colors.positiveText }}>✓</span>}
+              iconBg={colors.positiveContainer}
+              title={t('history.noUsageTitle')}
+              subtitle={t('history.noUsageSubtitle')}
+            />
+          ) : (
+            <>
+              <WeeklyBarChartCard snapshots={snapshots} todayIso={todayIso} />
+              {nonEmpty.map((snapshot) => (
+                <DayCard key={snapshot.date} snapshot={snapshot} todayIso={todayIso} />
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </RedesignLayout>
   );
 }
 
@@ -69,7 +115,7 @@ function WeeklyBarChartCard({ snapshots, todayIso }: { snapshots: UsageSnapshot[
   const maxMinutes = Math.max(1, ...snapshots.map(totalMinutes));
 
   return (
-    <div style={{ background: colors.surface, borderRadius: radius.input, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ ...cardSurface, borderRadius: radius.input, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', gap: 6 }}>
         {[...snapshots].reverse().map((snapshot) => {
           const isToday = snapshot.date === todayIso;
@@ -121,7 +167,7 @@ function DayCard({ snapshot, todayIso }: { snapshot: UsageSnapshot; todayIso: st
     .slice(0, 5);
 
   return (
-    <div style={{ background: colors.surface, borderRadius: radius.card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ ...cardSurface, borderRadius: radius.card, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ ...typography.headline, color: colors.ink }}>{dayLabel}</div>

@@ -53,6 +53,7 @@ describe('RulesScreen', () => {
       unlockNow: vi.fn(),
       selectInstantLock: vi.fn(),
       selectAllowAllDay: vi.fn(),
+      setAllowAllDayIndefinite: vi.fn(),
       selectDefaultLimits: vi.fn(),
     });
     renderRules();
