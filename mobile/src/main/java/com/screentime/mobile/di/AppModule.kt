@@ -2,7 +2,7 @@ package com.screentime.mobile.di
 
 import com.screentime.shared.auth.FamilyIdProvider
 import com.screentime.shared.auth.FirestoreFamilyIdProvider
-import com.screentime.shared.time.SystemTrustedClock
+import com.screentime.shared.time.FamilyZoneClock
 import com.screentime.shared.time.TrustedClock
 import dagger.Binds
 import dagger.Module
@@ -18,8 +18,12 @@ abstract class AppModule {
     @Singleton
     abstract fun familyIdProvider(impl: FirestoreFamilyIdProvider): FamilyIdProvider
 
-    /** The phone isn't the device being restricted — its own clock is fine. */
+    /**
+     * The phone isn't the device being restricted, so its own clock is fine —
+     * but "today" must be the family's day (the TV's), so the zone comes from
+     * settings/timezone (fed in by FamilyZoneSync).
+     */
     @Binds
     @Singleton
-    abstract fun trustedClock(impl: SystemTrustedClock): TrustedClock
+    abstract fun trustedClock(impl: FamilyZoneClock): TrustedClock
 }

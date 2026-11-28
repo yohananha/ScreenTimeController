@@ -10,7 +10,11 @@ clock for decisions.
 `now()`, `zone()`, `today()`, `localNow()` and `wallOffsetMillis()`.
 
 - TV binding: [`TvTrustedClock`](../../tv/src/main/java/com/screentime/tv/time/TvTrustedClock.kt)
-- Parent apps: `SystemTrustedClock` (plain device clock, since nothing is enforced there)
+- Mobile parent app: [`FamilyZoneClock`](../../shared/src/main/java/com/screentime/shared/time/FamilyZoneClock.kt).
+  It uses the device's own instant (nothing is enforced on the phone) but the **family zone**, fed in by
+  [`FamilyZoneSync`](../../mobile/src/main/java/com/screentime/mobile/time/FamilyZoneSync.kt).
+- Web parent app: no clock object. [`useFamilyToday`](../../web/src/hooks/useFamilyToday.ts) gives today's
+  date in the family zone (`isoDateInZone` in [`localDate.ts`](../../web/src/models/localDate.ts)).
 
 ## Sources of "now", best first
 
@@ -25,9 +29,22 @@ clock for decisions.
 
 ## Zone
 
-`TvHeartbeat` mirrors `families/{id}/settings/timezone` into the clock. The web app seeds that setting
-from the first parent browser that opens the app (`ensureFamilyTimezone` in `AppShell`). Changing the TV's
-own time zone therefore doesn't move "today".
+`families/{id}/settings/timezone` is the single definition of "today" for the whole family:
+
+- The TV: `TvHeartbeat` mirrors it into `TvTrustedClock`, so changing the TV's own time zone doesn't move
+  "today".
+- Parent apps: `FamilyZoneSync` (mobile) and `useFamilyToday` (web) use it for every date they write or
+  compare: today's usage doc, instant lock, allow-all-day, bonus, and the History range. Both re-check
+  every minute so screens roll over at the family's midnight.
+- It's seeded from the first parent client that opens the app (`ensureFamilyTimezone` in web `AppShell`
+  and mobile `AuthViewModel`). Until it loads, parent clients fall back to their own zone.
+
+Display-only text (the date header, which weekday is highlighted on the schedule screens) still uses the
+parent device's own date. Nothing reads it back.
+
+Tests: [`useFamilyToday.test.ts`](../../web/src/hooks/useFamilyToday.test.ts),
+[`localDate.test.ts`](../../web/src/models/localDate.test.ts),
+[`FamilyZoneClockTest`](../../shared/src/test/java/com/screentime/shared/time/FamilyZoneClockTest.kt).
 
 ## How the rest of the code uses it
 

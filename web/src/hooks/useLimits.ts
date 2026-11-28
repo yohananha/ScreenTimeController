@@ -9,7 +9,7 @@ import { defaultLockoutSettings } from '../models/LockoutSettings';
 import type { TimeFrameSchedule } from '../models/TimeFrameSchedule';
 import { DEFAULT_TIME_FRAME_SCHEDULE } from '../models/TimeFrameSchedule';
 import { totalMillis } from '../models/UsageSnapshot';
-import { localIsoDate } from '../models/localDate';
+import { useFamilyToday } from './useFamilyToday';
 
 export interface LimitsUiState {
   limits: AppLimit[];
@@ -41,6 +41,8 @@ const initialState: LimitsUiState = {
 export function useLimits(familyId: string | null) {
   const [state, setState] = useState<LimitsUiState>(initialState);
   const [writeError, setWriteError] = useState<string | null>(null);
+  // The family-zone date the TV enforces against (not this browser's date).
+  const today = useFamilyToday(familyId);
 
   useEffect(() => {
     if (!familyId) {
@@ -58,10 +60,6 @@ export function useLimits(familyId: string | null) {
         partial.overallDailyMinutes = minutes;
         commit();
       }),
-      repo.subscribeBonus(familyId, (minutes) => {
-        partial.bonusMinutes = minutes;
-        commit();
-      }),
       repo.subscribeInstalledApps(familyId, (apps) => {
         partial.availableApps = apps;
         commit();
@@ -74,22 +72,38 @@ export function useLimits(familyId: string | null) {
         partial.timeFrame = timeFrame;
         commit();
       }),
-      repo.subscribeAllowAllDay(familyId, (date) => {
-        partial.allowAllDayActive = date === localIsoDate();
+    ];
+    return () => unsubs.forEach((u) => u());
+  }, [familyId]);
+
+  // Everything that depends on which day "today" is. Re-subscribed when the
+  // family's date rolls over (or its zone loads/changes), so the screen
+  // follows the TV's day instead of the one it was opened on.
+  useEffect(() => {
+    if (!familyId) return;
+    const partial: Partial<LimitsUiState> = {};
+    const commit = () => setState((prev) => ({ ...prev, ...partial }));
+    const unsubs = [
+      repo.subscribeBonus(familyId, today, (minutes) => {
+        partial.bonusMinutes = minutes;
         commit();
       }),
-      repo.subscribeInstantLock(familyId, (locked) => {
+      repo.subscribeAllowAllDay(familyId, (date) => {
+        partial.allowAllDayActive = date === today;
+        commit();
+      }),
+      repo.subscribeInstantLock(familyId, today, (locked) => {
         partial.instantLocked = locked;
         commit();
       }),
-      repo.subscribeUsage(familyId, localIsoDate(), (usage) => {
+      repo.subscribeUsage(familyId, today, (usage) => {
         partial.usagePerApp = usage.perAppMillis;
         partial.totalUsageMillis = totalMillis(usage);
         commit();
       }),
     ];
     return () => unsubs.forEach((u) => u());
-  }, [familyId]);
+  }, [familyId, today]);
 
   const write = useCallback(
     (fn: () => Promise<void>) => {
@@ -113,8 +127,8 @@ export function useLimits(familyId: string | null) {
     [familyId, write],
   );
   const addBonus = useCallback(
-    (minutes: number) => familyId && write(() => repo.addBonus(familyId, minutes)),
-    [familyId, write],
+    (minutes: number) => familyId && write(() => repo.addBonus(familyId, minutes, today)),
+    [familyId, today, write],
   );
   const setLockoutConfig = useCallback(
     (durationMinutes: number, mode: LockoutMode) =>
@@ -129,27 +143,27 @@ export function useLimits(familyId: string | null) {
       familyId &&
       write(async () => {
         await repo.setAllowAllDay(familyId, null);
-        await repo.setInstantLock(familyId, true);
+        await repo.setInstantLock(familyId, true, today);
       }),
-    [familyId, write],
+    [familyId, today, write],
   );
   const selectAllowAllDay = useCallback(
     () =>
       familyId &&
       write(async () => {
-        await repo.setInstantLock(familyId, false);
-        await repo.setAllowAllDay(familyId, localIsoDate());
+        await repo.setInstantLock(familyId, false, today);
+        await repo.setAllowAllDay(familyId, today);
       }),
-    [familyId, write],
+    [familyId, today, write],
   );
   const selectDefaultLimits = useCallback(
     () =>
       familyId &&
       write(async () => {
-        await repo.setInstantLock(familyId, false);
+        await repo.setInstantLock(familyId, false, today);
         await repo.setAllowAllDay(familyId, null);
       }),
-    [familyId, write],
+    [familyId, today, write],
   );
 
   return {

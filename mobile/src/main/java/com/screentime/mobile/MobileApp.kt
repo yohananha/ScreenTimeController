@@ -6,10 +6,17 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.firestoreSettings
 import com.google.firebase.firestore.ktx.memoryCacheSettings
 import com.google.firebase.ktx.Firebase
+import com.screentime.mobile.time.FamilyZoneSync
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 @HiltAndroidApp
 class MobileApp : Application() {
+
+    // Lazy: constructing it builds FirestoreRepository, which touches
+    // Firestore — that must wait until the cache settings below are applied.
+    @Inject lateinit var familyZoneSync: dagger.Lazy<FamilyZoneSync>
+
     override fun onCreate() {
         super.onCreate()
         // The parent app is always online, and Firestore's default disk cache
@@ -24,5 +31,9 @@ class MobileApp : Application() {
                 setLocalCacheSettings(memoryCacheSettings {})
             }
         }.onFailure { Log.w("MobileApp", "Could not switch Firestore to memory cache", it) }
+
+        // Start mirroring the family time zone into the clock, so "today"
+        // here is the TV's today before any screen asks for it.
+        familyZoneSync.get()
     }
 }

@@ -36,8 +36,8 @@ import {
 import { FirebaseError } from 'firebase/app';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions } from './app';
-import type { AppLimit, Limits } from '../models/Limits';
-import { defaultLimits, DEFAULT_OVERALL_MINUTES, UNLIMITED } from '../models/Limits';
+import type { AppLimit } from '../models/Limits';
+import { DEFAULT_OVERALL_MINUTES, UNLIMITED } from '../models/Limits';
 import type { DayOfWeek, TimeFrameSchedule, TimeFrameWindow } from '../models/TimeFrameSchedule';
 import { DEFAULT_TIME_FRAME_SCHEDULE } from '../models/TimeFrameSchedule';
 import type { LockoutMode, LockoutSettings } from '../models/LockoutSettings';
@@ -50,7 +50,6 @@ import type { InstalledApp } from '../models/InstalledApp';
 import type { PairedDevice } from '../models/PairedDevice';
 import { DEFAULT_DEVICE_NAME } from '../models/PairedDevice';
 import type { Announcement } from '../models/Announcement';
-import { localIsoDate } from '../models/localDate';
 
 // ── field/path constants (verbatim from FirestoreRepository.kt's companion object) ──
 const FIELD_MINUTES = 'dailyLimitMinutes';
@@ -224,6 +223,7 @@ export async function setAllowAllDay(familyId: string, date: string | null): Pro
  */
 export function subscribeInstantLock(
   familyId: string,
+  today: string,
   cb: (locked: boolean) => void,
 ): Unsubscribe {
   const ref = doc(db, 'families', familyId, 'limits', 'instantLock');
@@ -232,7 +232,7 @@ export function subscribeInstantLock(
     ref,
     (snap) => {
       const data = snap.data();
-      const value = data?.[FIELD_INSTANT_LOCKED] === true && data?.[FIELD_INSTANT_LOCK_DATE] === localIsoDate();
+      const value = data?.[FIELD_INSTANT_LOCKED] === true && data?.[FIELD_INSTANT_LOCK_DATE] === today;
       lastKnown = value;
       cb(value);
     },
@@ -241,14 +241,15 @@ export function subscribeInstantLock(
 }
 
 /**
- * [locked] = true stamps today's (local) date alongside the flag — the TV
- * ignores an instant lock without today's date, so the old `{ locked: true }`
- * write locked nothing. Mirrors FirestoreRepository.setInstantLock (Kotlin).
+ * [locked] = true stamps [today] (the family-zone date, see useFamilyToday)
+ * alongside the flag — the TV ignores an instant lock without today's date,
+ * so the old `{ locked: true }` write locked nothing. Mirrors
+ * FirestoreRepository.setInstantLock (Kotlin).
  */
-export async function setInstantLock(familyId: string, locked: boolean): Promise<void> {
+export async function setInstantLock(familyId: string, locked: boolean, today: string): Promise<void> {
   const ref = doc(db, 'families', familyId, 'limits', 'instantLock');
   if (locked) {
-    await setDoc(ref, { [FIELD_INSTANT_LOCKED]: true, [FIELD_INSTANT_LOCK_DATE]: localIsoDate() });
+    await setDoc(ref, { [FIELD_INSTANT_LOCKED]: true, [FIELD_INSTANT_LOCK_DATE]: today });
   } else {
     await setDoc(ref, { [FIELD_INSTANT_LOCKED]: false, [FIELD_INSTANT_LOCK_DATE]: deleteField() }, { merge: true });
   }
@@ -260,6 +261,7 @@ export async function setInstantLock(familyId: string, locked: boolean): Promise
  */
 export function subscribeBonus(
   familyId: string,
+  today: string,
   cb: (minutes: number) => void,
 ): Unsubscribe {
   const ref = doc(db, 'families', familyId, 'limits', 'bonus');
@@ -268,7 +270,7 @@ export function subscribeBonus(
     ref,
     (snap) => {
       const data = snap.data();
-      const value = data?.[FIELD_BONUS_DATE] === localIsoDate() ? ((data?.[FIELD_BONUS_MINUTES] as number | undefined) ?? 0) : 0;
+      const value = data?.[FIELD_BONUS_DATE] === today ? ((data?.[FIELD_BONUS_MINUTES] as number | undefined) ?? 0) : 0;
       lastKnown = value;
       cb(value);
     },
@@ -281,10 +283,9 @@ export function subscribeBonus(
  * left over from an earlier date is replaced. Each grant is also logged.
  * Mirrors FirestoreRepository.addBonus (Kotlin).
  */
-export async function addBonus(familyId: string, minutes: number): Promise<void> {
+export async function addBonus(familyId: string, minutes: number, today: string): Promise<void> {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error('Not signed in');
-  const today = localIsoDate();
   const ref = doc(db, 'families', familyId, 'limits', 'bonus');
   const overallRef = doc(db, 'families', familyId, 'limits', 'overall');
   const usageRef = doc(db, 'families', familyId, 'usage', today);
@@ -302,43 +303,6 @@ export async function addBonus(familyId: string, minutes: number): Promise<void>
     tx.set(ref, { [FIELD_BONUS_DATE]: today, [FIELD_BONUS_MINUTES]: Math.min(Math.max(existing, overage) + minutes, MAX_BONUS_MINUTES) });
     tx.set(logRef, { minutes, date: today, grantedBy: uid, createdAt: serverTimestamp() });
   });
-}
-
-/** Combines the 5 limits sub-docs into one Limits object, mirroring FirestoreRepository.limitsFlow. */
-export function subscribeLimits(familyId: string, cb: (limits: Limits) => void): Unsubscribe {
-  const state: Limits = defaultLimits();
-  const received = { overall: false, perApp: false, timeFrame: false, allDay: false, instant: false };
-  const emit = () => {
-    if (Object.values(received).every(Boolean)) cb({ ...state });
-  };
-  const unsubs = [
-    subscribeOverallLimit(familyId, (v) => {
-      state.overallDailyMinutes = v;
-      received.overall = true;
-      emit();
-    }),
-    subscribePerAppLimits(familyId, (v) => {
-      state.perApp = v;
-      received.perApp = true;
-      emit();
-    }),
-    subscribeTimeFrame(familyId, (v) => {
-      state.timeFrame = v;
-      received.timeFrame = true;
-      emit();
-    }),
-    subscribeAllowAllDay(familyId, (v) => {
-      state.allowAllDayDate = v;
-      received.allDay = true;
-      emit();
-    }),
-    subscribeInstantLock(familyId, (v) => {
-      state.instantLocked = v;
-      received.instant = true;
-      emit();
-    }),
-  ];
-  return () => unsubs.forEach((u) => u());
 }
 
 // ── installed apps (TV-synced app catalog) ────────────────────────────────
@@ -691,6 +655,25 @@ export function subscribePairedDevices(
 export async function ensureFamilyTimezone(familyId: string, zone: string): Promise<void> {
   const ref = doc(db, 'families', familyId, 'settings', 'timezone');
   if (!(await getDoc(ref)).exists()) await setDoc(ref, { zone });
+}
+
+/**
+ * Emits the family's IANA time zone (settings/timezone), or null if none is
+ * set. The TV measures "today" in this zone, so every date the parent app
+ * writes or compares (usage day, instant lock, allow-all-day, bonus) must
+ * too — see useFamilyToday. On a listener error, keeps the last known zone.
+ */
+export function subscribeTimezone(familyId: string, cb: (zone: string | null) => void): Unsubscribe {
+  let lastKnown: string | null = null;
+  return onSnapshot(
+    doc(db, 'families', familyId, 'settings', 'timezone'),
+    (snap) => {
+      const zone = snap.data()?.zone;
+      lastKnown = typeof zone === 'string' && zone ? zone : null;
+      cb(lastKnown);
+    },
+    () => cb(lastKnown),
+  );
 }
 
 /** Renames a paired TV as shown on the pairing screen. */
