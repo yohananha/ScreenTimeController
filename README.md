@@ -28,21 +28,26 @@ All releases: [github.com/yohananha/ScreenTimeController/releases](https://githu
 
 1. **Parent A** signs in at the web app (or the legacy mobile app) → taps **Create a new family**. They become the family owner (the only account that can pair or unpair the TV).
 2. **Pair the TV**: launch the TV app and grant the three permissions it needs (Usage access, Draw over other apps, Accessibility service). The TV shows a **6-digit pairing code**. On the web app, open the **Family** tab → *Pair a TV* → enter the code.
-3. **Invite a co-parent**: in the **Family** tab → *Invite a parent*. The second parent signs in, picks *Join a family*, and enters the 6-digit code. They join as a co-parent by default; the owner can promote them to admin from the same tab.
+3. **Invite a co-parent**: in the **Family** tab → *Invite a parent*. The second parent signs in, picks *Join a family*, and enters the 8-character invite code (shown as `ABCD-EFGH`; valid for 48 hours, single use). They join as a co-parent (member) by default; an admin can promote them to admin from the same tab.
 
 ### Daily flow
 
 | What happens | Where |
 |---|---|
-| Set a YouTube limit of 60 min/day | Web app → Limits tab → + |
+| Set a YouTube limit of 60 min/day | Web app → Rules |
 | TV blocks YouTube once 60 min is reached | TV — automatically |
 | Child taps "Request more time" on the block screen | TV |
 | Parent gets a push notification | Web app |
-| Parent taps Approve (or Deny) | Web app → Requests tab |
+| Parent taps Approve (or Deny) | Web app → Today (requests strip) |
 | TV unblocks and adds the approved bonus time | TV — automatically |
-| Parent generates a 6-digit one-time code | Web app → Codes tab |
+| Parent generates a 6-digit one-time code (valid 5 minutes) | Web app → Unlock |
 | Child types the code on the TV block screen | TV |
 | TV unblocks for the extra minutes in the code | TV — automatically |
+| Parent adds same-day bonus time (raises today's limits and lifts allowed hours) | Web app → Today → Add bonus time |
+
+Approved requests and codes unlock the whole TV for that many minutes, starting now. Bonus time instead raises today's limits. See [docs/flows/07-bonus-time.md](docs/flows/07-bonus-time.md) for the difference.
+
+After 5 wrong codes within 60 seconds, code entry locks for 15 minutes (configurable). The third lockout within 24 hours, or every lockout in *parent* mode, stays locked until a parent unlocks it.
 
 Limits and approval decisions sync in real time (< 2 seconds) via Firestore.
 
@@ -50,9 +55,9 @@ Limits and approval decisions sync in real time (< 2 seconds) via Firestore.
 
 | Role | Who | Can do |
 |---|---|---|
-| Owner | Family creator (first parent) | Everything — including pairing/unpairing the TV and deleting the family |
-| Admin | Promoted by the owner | Set limits, approve requests, invite members, promote/remove other members |
-| Member | Anyone who joins with an invite | View limits and approve requests |
+| Owner | Family creator (first parent); always an admin, can't be demoted | Everything — including pairing/unpairing the TV and deleting the family |
+| Admin | Promoted by an admin | Everything a member can do, plus invite members, promote/remove other members, delete requests |
+| Member | Anyone who joins with an invite | Set limits and allowed hours, approve or deny requests, generate unlock codes, add bonus time, change lockout settings |
 
 Each TV can only belong to one family at a time, but a family can pair **multiple TVs**. Only the family owner can pair or unpair a TV.
 
@@ -164,11 +169,13 @@ The TV app shows these instructions on the accessibility step if the service is 
 | Function | Caller | What it does |
 |---|---|---|
 | `onNewTimeRequest` | Firestore trigger | Sends FCM push to all family members when the TV creates a time request |
-| `createFamilyInvite` | Web/mobile (admin) | Generates a 6-digit, 48-hour invite code |
-| `joinFamilyWithInvite` | Web/mobile (new user) | Validates invite and adds the caller as a Member |
+| `createFamilyInvite` | Web/mobile (admin) | Generates an 8-character, 48-hour invite code |
+| `joinFamilyWithInvite` | Web/mobile (new user) | Validates invite and adds the caller as a Member (rate-limited per user) |
 | `createTvPairing` | TV | Generates a 6-digit, 10-minute pairing code |
 | `claimTvPairing` | Web/mobile (owner only) | Validates pairing code, binds TV to family (a family may have many TVs; each TV belongs to one family) |
-| `redeemCode` | TV | Validates a 6-digit unlock code server-side; enforces lockout after 5 wrong attempts in 60 seconds |
+| `redeemCode` | TV | Validates a 6-digit unlock code server-side; locks code entry after 5 wrong attempts in 60 seconds, and escalates the 3rd lockout within 24 hours to a parent-only unlock |
+| `deleteFamily` | Web/mobile (owner only) | Deletes the family and all its data (usage, limits, codes, requests, settings, paired-TV and invite docs) for every member |
+| `deleteAccount` | Web/mobile (any parent) | Deletes the caller's account: families they own are deleted, other memberships are left, unused invites are revoked, then the user doc and Auth user are removed |
 
 ---
 

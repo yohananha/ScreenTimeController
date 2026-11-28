@@ -52,6 +52,6 @@ sequenceDiagram
   hole. Joining is server-only.
 - Opening your own invite as an existing member keeps your role and leaves the invite unused. Don't
   "simplify" that branch, or an admin could be demoted to `user`.
-- The root README still says invites are "6-digit". They are 8 alphanumeric characters (see
-  [health.md](../health.md#doc-drift)).
+- Invite codes are 8 characters, while pairing and unlock codes are 6 digits. Keep error copy and input
+  masks distinct.
 - Roles in data are `admin` / `user`. "Owner" is `ownerUid`, not a role value.
