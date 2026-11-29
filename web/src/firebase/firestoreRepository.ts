@@ -298,6 +298,10 @@ export function subscribeBonus(
   );
 }
 
+/** How long history docs are kept; a TTL policy on `expireAt` deletes them. Matches Kotlin RETENTION. */
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const retentionExpiry = () => Timestamp.fromMillis(Date.now() + RETENTION_MS);
+
 /**
  * Adds [minutes] to today's allowance. Same-day grants accumulate; a bonus
  * left over from an earlier date is replaced. Each grant is also logged.
@@ -321,7 +325,7 @@ export async function addBonus(familyId: string, minutes: number, today: string)
     const overage =
       overallMinutes === UNLIMITED ? 0 : Math.min(Math.max(Math.ceil(usedMillis / 60_000) - overallMinutes, 0), MAX_BONUS_MINUTES);
     tx.set(ref, { [FIELD_BONUS_DATE]: today, [FIELD_BONUS_MINUTES]: Math.min(Math.max(existing, overage) + minutes, MAX_BONUS_MINUTES) });
-    tx.set(logRef, { minutes, date: today, grantedBy: uid, createdAt: serverTimestamp() });
+    tx.set(logRef, { minutes, date: today, grantedBy: uid, createdAt: serverTimestamp(), expireAt: retentionExpiry() });
   });
 }
 

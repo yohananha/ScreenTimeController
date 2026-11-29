@@ -60,7 +60,7 @@ allow) had no screen in either app; web gained them on 2026-11-28, so web is now
 | Enforcement only while the accessibility service runs | Inherent | Android may kill or disable it; restricted settings block sideloaded builds. Mitigated by the 5-min `lastSeen` heartbeat, which the web shows as "Not responding" ([`DeviceHeartbeat`](../web/src/components/DeviceHeartbeat.tsx)). There's no push when a TV goes stale |
 | Offline TV with its clock set forward | Low | Can't be detected until the next heartbeat (documented in `TvTrustedClock`) |
 | `DailyResetWorker.schedule` uses the device zone and clock | Low | Only the job's timing; `runIfOverdue` and bonus expiry are trusted |
-| `bonusLog` has no TTL | Low | Grows forever; also keeps child-related history beyond the 90-day retention of usage and requests |
+| ~~`bonusLog` has no TTL~~ | **Fixed 2026-11-29** | Grants carry `expireAt` (90 days) and a TTL policy deletes them. Older grants need one run of `functions/scripts/backfillExpireAt.js --apply`; grants from mobile builds without the field never expire until `mobile/` is gone |
 | Debug-signed release APKs | Medium | Fine for beta. Release signing and Play distribution would also remove the restricted-settings problem |
 | `UpdateChecker` hard-codes the repo slug and ignores the pre-release suffix | Low | Forks self-update from upstream |
 
@@ -82,12 +82,13 @@ All fixed on 2026-11-28:
 
 ## Cleanup candidates
 
-- `HardcodedLimitsProvider` (`shared/.../limits/LimitsProvider.kt`) has no callers.
+- ~~`HardcodedLimitsProvider`~~ deleted 2026-11-29.
 - `AppLimitEntity` / `LimitsDao` / `LimitsRepository` are used only by `mobile/`; delete them with it.
-- Web: `index.css` still uses `--sprout-color-*` names and a `Nunito Sans` body font. About 11
-  Nunito/Fredoka references remain under `web/`.
+- ~~Web `--sprout-color-*` CSS variables~~ removed 2026-11-29 (the body uses `--pp-*`). The Sprout-era
+  fonts remain: `Nunito Sans` body and `typography.ts` (Fredoka / Nunito Sans) for `/limits` and
+  `/settings`. Switching those to Rubik is a visual change, so it waits for the redesign to absorb them.
 - `web/package.json` `version` (0.1.3) doesn't track the app version.
-- `.claude/` (local worktrees and settings) isn't in `.gitignore`.
+- ~~`.claude/` isn't in `.gitignore`~~ ignored 2026-11-29.
 
 ## Suggested backlog (impact ÷ effort)
 
@@ -99,8 +100,8 @@ All fixed on 2026-11-28:
 | ~~4~~ | ~~Re-enable the Kover gate in CI~~ (done 2026-11-28; 20% ratchet) | Med | S |
 | 5 | Remove `mobile/` (kills most parity debt). Parity confirmed 2026-11-28; remaining steps in [mobile-parity.md](mobile-parity.md#then-before-deleting-mobile) | High | M |
 | 6 | Generate theme tokens from `tokens.json` | Med | M |
-| 7 | TTL on `bonusLog` | Low | XS |
-| 8 | Delete dead code (`HardcodedLimitsProvider`, Sprout CSS names) | Low | XS |
+| ~~7~~ | ~~TTL on `bonusLog`~~ (done 2026-11-29) | Low | XS |
+| ~~8~~ | ~~Delete dead code (`HardcodedLimitsProvider`, Sprout CSS names)~~ (done 2026-11-29) | Low | XS |
 
 ## Refreshing this page
 

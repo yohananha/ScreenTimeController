@@ -18,7 +18,7 @@ families/{familyId}              ownerUid, roles{uid: admin|user}, devices[]
   limits/allDay                  date | null, indefinite
   limits/instantLock             locked, date
   limits/bonus                   date, extraMinutes   — same-day cap raise
-  bonusLog/{id}                  minutes, date, grantedBy, createdAt  — append-only
+  bonusLog/{id}                  minutes, date, grantedBy, createdAt, expireAt  — append-only
   tvApps/{pkg}                   label                — TV publishes launchable apps
   codes/{6 digits}               extraMinutes, createdAt, expiresAt   — parents only; TV can't read
   requests/{id}                  appPackage, requestedMinutes, status, createdAt, expireAt,
@@ -70,7 +70,7 @@ Firestore or is short-lived. If the Keystore key is lost, the DB is recreated.
 ## Retention (TTL)
 
 [`firestore.indexes.json`](../firestore.indexes.json) defines TTL policies on `expiresAt` (`invites`,
-`pairings`, `codes`, `rateLimits`) and on `expireAt` (`usage`, `requests`, 90 days). Note the two
+`pairings`, `codes`, `rateLimits`) and on `expireAt` (`usage`, `requests`, `bonusLog`, 90 days). Note the two
 different spellings. Older docs were stamped once by
 [`functions/scripts/backfillExpireAt.js`](../functions/scripts/backfillExpireAt.js).
 

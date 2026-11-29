@@ -27,9 +27,8 @@ Web entry point: [`useAccountDeletion`](../../web/src/hooks/useAccountDeletion.t
 
 | Data | Expires |
 |---|---|
-| `usage/{date}`, `requests/{id}` | 90 days, via `expireAt` and a TTL policy |
+| `usage/{date}`, `requests/{id}`, `bonusLog/{id}` | 90 days, via `expireAt` and a TTL policy |
 | `codes`, `invites`, `pairings`, `rateLimits` | Own `expiresAt`, via a TTL policy |
-| `bonusLog` | **Never.** Append-only, no TTL ([health.md](../health.md#known-risks)) |
 
 TTL deletion is asynchronous (typically within 24 h of expiry). Code paths must still check `expiresAt`
 themselves, and they do.

@@ -139,6 +139,7 @@ class FirestoreRepository @Inject constructor(
                     "date" to today,
                     "grantedBy" to uid,
                     "createdAt" to FieldValue.serverTimestamp(),
+                    FIELD_EXPIRE_AT to retentionExpiry(clock.now()),
                 ),
             )
         }.await()
@@ -954,7 +955,7 @@ class FirestoreRepository @Inject constructor(
         }.toMap()
 
     /**
-     * When a usage/request doc may be deleted: a Firestore TTL policy on
+     * When a usage/request/bonusLog doc may be deleted: a Firestore TTL policy on
      * `expireAt` (firestore.indexes.json) removes it then, so a child's
      * viewing history isn't kept forever. History shows 7 days.
      */

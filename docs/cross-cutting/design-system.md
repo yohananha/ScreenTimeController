@@ -28,7 +28,8 @@ pixel on the real panel ([`ReferenceDensityTest`](../../tv/src/test/java/com/scr
 
 ## Known leftovers
 
-- `web/src/theme/index.css` still sets `body { font-family: 'Nunito Sans' }` and uses `--sprout-color-*`
-  variable names. About 11 `Nunito`/`Fredoka` references remain under `web/`.
+- `web/src/theme/index.css` still sets `body { font-family: 'Nunito Sans' }`, and `theme/typography.ts`
+  (Fredoka / Nunito Sans) styles the Sprout-era screens. Colors are all `--pp-*`; the `--sprout-*`
+  variables were removed on 2026-11-29.
 - Theme files are copied three times (web, mobile, tv) with no generator from `tokens.json`. See
   [health.md](../health.md#duplication--parity-debt).
