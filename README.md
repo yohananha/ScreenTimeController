@@ -145,6 +145,20 @@ Open the project in Android Studio. Select the `:mobile` or `:tv` run configurat
 
 ---
 
+## Updating the TV app
+
+The TV app doesn't update by itself, and an out-of-date TV misses fixes to how limits are enforced.
+When a new TV version ships, the web app shows parents a one-time reminder. To update, on each TV:
+
+1. Open **Screen Time TV**.
+2. Select **Check for updates**, then **Download update**.
+3. Select **Install update** and confirm. The first time, Android asks you to allow Screen Time TV to
+   install unknown apps: turn that on, go back, and select **Install update** again.
+
+Your limits, pairing and settings are kept. If the TV has no **Check for updates** button (very old
+builds), install the latest [TV APK](https://github.com/yohananha/ScreenTimeController/releases/latest/download/tv-debug.apk)
+over the existing app the same way you first installed it.
+
 ## Permissions the TV app needs
 
 The TV app asks for three permissions on first launch; all three are required for enforcement to work:

@@ -33,6 +33,20 @@ works if hosting is actually redeployed, which is why every release must include
   (`{id, active, title, body, ctaEmail?, emailSubject?}`). [`useAnnouncement`](../../web/src/hooks/useAnnouncement.ts)
   shows it until this browser dismisses that `id` (stored in `localStorage`). Change `id` to show it again.
 
+## 4. "Update your TV" hint (web)
+
+The TV only updates when someone opens it and installs the update (section 1), so parents need telling.
+`vite.config.ts` reads `versionName` from `tv/build.gradle.kts` at build time into `__TV_VERSION__` (and
+`/version.json` as `tvVersion`, for checking a deploy). [`useTvUpdateHint`](../../web/src/hooks/useTvUpdateHint.ts)
+compares it with the version this browser last acknowledged (`localStorage`), and
+[`TvUpdateModal`](../../web/src/components/TvUpdateModal.tsx) shows the steps once, only to families with
+a paired TV, linking to the README's [Updating the TV app](../../README.md#updating-the-tv-app). A
+browser's first visit records the version silently. Nothing to do per release: bumping `versionName` and
+deploying hosting is enough.
+
+The TVs don't report their own version, so the hint goes to every family with a TV, including ones
+already up to date.
+
 ## Gotchas
 
 - `UpdateChecker` treats `0.1.29-beta` and `0.1.29` as the same version. Pre-release suffixes aren't

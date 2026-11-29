@@ -6,6 +6,7 @@ import { NotificationsPrompt } from '../components/NotificationsPrompt';
 import { ForegroundToast } from '../components/ForegroundToast';
 import { AnnouncementModal } from '../components/AnnouncementModal';
 import { UpdateAvailableModal } from '../components/UpdateAvailableModal';
+import { TvUpdateModal } from '../components/TvUpdateModal';
 import { syncNotificationToken } from '../firebase/push';
 import { ensureFamilyTimezone } from '../firebase/firestoreRepository';
 import { LimitsScreen } from '../screens/limits/LimitsScreen';
@@ -47,6 +48,7 @@ export function AppShell({ uid, familyId }: { uid: string; familyId: string }) {
       <ForegroundToast />
       <AnnouncementModal />
       <UpdateAvailableModal />
+      <TvUpdateModal familyId={familyId} />
       {!isRedesign && (
         <div style={{ paddingTop: 8 }}>
           <NotificationsPrompt uid={uid} />
