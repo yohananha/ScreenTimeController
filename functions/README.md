@@ -32,6 +32,21 @@ npm run deploy
 npm run logs
 ```
 
+## Usage stats
+
+Counts how many families, parents and TVs really use the app, for the
+"ScreenTime Real Usage" dashboard. Read-only; needs admin credentials:
+
+```bash
+gcloud auth application-default login
+GCLOUD_PROJECT=<project-id> DEV_EMAIL=<your-google-email> npm run stats
+```
+
+Your own family (owned by `DEV_EMAIL`) is excluded, as are families that never
+connected a TV and are duplicates of a working family or pre-date the launch. Anonymized JSON files land
+in `scripts/usage-stats/` (gitignored); upload them to the dashboard's sources
+to refresh it.
+
 ## Token storage
 
 - **Per-member**: `/users/{uid}/fcmTokens`, with members discovered via the
