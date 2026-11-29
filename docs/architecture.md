@@ -42,7 +42,7 @@ flowchart LR
 | `shared/` | Android library used by `tv/` and `mobile/`: Firestore repository, models, Room, trusted clock, update checker | — |
 | `web/` | Parent app (React + Vite), hosted on Firebase Hosting. **The primary parent client** | Firestore, Functions, FCM web push |
 | `mobile/` | Original Android parent app. **Legacy**, kept until `web/` reaches full parity | Same as web |
-| `functions/` | Cloud Functions (Node 22, TS): the privileged operations, plus the push trigger | Firestore (admin SDK), FCM, Auth |
+| `functions/` | Cloud Functions (Node 22, TS): the privileged operations, the push trigger, and the `expireAt` safety-net triggers | Firestore (admin SDK), FCM, Auth |
 | `firestore.rules` | The real security boundary: every client write is schema- and role-checked | — |
 
 ## Identities

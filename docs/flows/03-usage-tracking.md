@@ -45,7 +45,7 @@ disappear.
   explicit per-app limit always count, even without a launcher entry).
 - Sampling cadence: the minute ticker in `EnforcementAccessibilityService`, and the `UsageWorker.schedule`
   interval in `ScreenTimeTvApp`.
-- Firestore shape: `recordUsage` in `FirestoreRepository.kt` (stamps `expireAt` for the 90-day TTL).
+- Firestore shape: `recordUsage` in `FirestoreRepository.kt` (stamps `expireAt` for the 90-day TTL; for old TV builds that don't, `stampUsageExpiry` in `functions/src/retention.ts` does).
 
 ## Gotchas
 

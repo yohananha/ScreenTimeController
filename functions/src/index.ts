@@ -18,6 +18,7 @@ import {
 import { consume } from "./rateLimit";
 
 export { deleteAccount, deleteFamily } from "./deletion";
+export { stampUsageExpiry, stampRequestExpiry, stampBonusLogExpiry } from "./retention";
 
 initializeApp();
 
