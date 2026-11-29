@@ -28,6 +28,16 @@
     "reload": "Reload now",
     "later": "Later"
   },
+  "tvUpdate": {
+    "title": "Update your TV to version {{version}}",
+    "intro": "The TV app doesn't update by itself. On each TV:",
+    "step1": "Open {{app}}.",
+    "step2": "Select “Check for updates”, then “Download update”.",
+    "step3": "Select “Install update” and confirm. If the TV asks, allow the app to install unknown apps.",
+    "help": "More help",
+    "done": "Got it",
+    "app": "Screen Time TV"
+  },
   "announcement": {
     "share": "Share your thoughts",
     "later": "Maybe later"

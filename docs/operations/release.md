@@ -21,6 +21,9 @@ functions if they changed). Shipping one without the other leaves parents on a s
    cd web && npm ci && npm run build && cd ..
    firebase deploy --only hosting
    ```
+   Bumping the TV `versionName` makes the web show parents a one-time "update your TV" hint after
+   this deploy ([flow 10](../flows/10-updates-whatsnew.md#4-update-your-tv-hint-web)), so deploy only after
+   step 5 has published the APK. Otherwise the TV still reports "latest version".
 7. If changed: `firebase deploy --only firestore:rules,firestore:indexes,functions`.
 
 ## Workflows

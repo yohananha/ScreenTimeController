@@ -2,6 +2,8 @@
 
 /** Per-build id injected by vite.config.ts; compared against /version.json. */
 declare const __BUILD_ID__: string;
+/** tv/build.gradle.kts versionName at build time (null if unreadable). */
+declare const __TV_VERSION__: string | null;
 
 interface ImportMetaEnv {
   readonly VITE_FIREBASE_API_KEY: string;
