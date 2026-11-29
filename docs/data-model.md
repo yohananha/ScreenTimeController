@@ -71,8 +71,12 @@ Firestore or is short-lived. If the Keystore key is lost, the DB is recreated.
 
 [`firestore.indexes.json`](../firestore.indexes.json) defines TTL policies on `expiresAt` (`invites`,
 `pairings`, `codes`, `rateLimits`) and on `expireAt` (`usage`, `requests`, `bonusLog`, 90 days). Note the two
-different spellings. Older docs were stamped once by
-[`functions/scripts/backfillExpireAt.js`](../functions/scripts/backfillExpireAt.js).
+different spellings. Clients stamp `expireAt` when they write. TV builds before v0.1.22-beta and older
+mobile builds don't, so the `stamp*Expiry` triggers in
+[`functions/src/retention.ts`](../functions/src/retention.ts) fill it in on create for any doc that
+arrives without it. Docs older than the triggers were stamped by
+[`functions/scripts/backfillExpireAt.js`](../functions/scripts/backfillExpireAt.js) (last run
+2026-11-29; it's safe to re-run).
 
 ## Shared constants that must agree
 

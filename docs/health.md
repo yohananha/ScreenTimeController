@@ -60,7 +60,7 @@ allow) had no screen in either app; web gained them on 2026-11-28, so web is now
 | Enforcement only while the accessibility service runs | Inherent | Android may kill or disable it; restricted settings block sideloaded builds. Mitigated by the 5-min `lastSeen` heartbeat, which the web shows as "Not responding" ([`DeviceHeartbeat`](../web/src/components/DeviceHeartbeat.tsx)). There's no push when a TV goes stale |
 | Offline TV with its clock set forward | Low | Can't be detected until the next heartbeat (documented in `TvTrustedClock`) |
 | `DailyResetWorker.schedule` uses the device zone and clock | Low | Only the job's timing; `runIfOverdue` and bonus expiry are trusted |
-| ~~`bonusLog` has no TTL~~ | **Fixed 2026-11-29** | Grants carry `expireAt` (90 days) and a TTL policy deletes them. Older grants need one run of `functions/scripts/backfillExpireAt.js --apply`; grants from mobile builds without the field never expire until `mobile/` is gone |
+| ~~`bonusLog` has no TTL~~ | **Fixed 2026-11-29** | Grants carry `expireAt` (90 days) and a TTL policy deletes them. Existing docs were backfilled on 2026-11-29. Two TVs still run a pre-v0.1.22 build that doesn't stamp usage, so the `stamp*Expiry` triggers ([`retention.ts`](../functions/src/retention.ts)) now stamp any usage, request or grant written without it |
 | Debug-signed release APKs | Medium | Fine for beta. Release signing and Play distribution would also remove the restricted-settings problem |
 | `UpdateChecker` hard-codes the repo slug and ignores the pre-release suffix | Low | Forks self-update from upstream |
 
