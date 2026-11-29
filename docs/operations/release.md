@@ -24,7 +24,9 @@ functions if they changed). Shipping one without the other leaves parents on a s
    Bumping the TV `versionName` makes the web show parents a one-time "update your TV" hint after
    this deploy ([flow 10](../flows/10-updates-whatsnew.md#4-update-your-tv-hint-web)), so deploy only after
    step 5 has published the APK. Otherwise the TV still reports "latest version".
-7. If changed: `firebase deploy --only firestore:rules,firestore:indexes,functions`.
+7. If changed: `firebase deploy --only firestore:rules,firestore:indexes,functions`. A `predeploy` hook in
+   `firebase.json` runs `npm run build` in `functions/` first; before 2026-11-29 it didn't, and a deploy
+   uploaded whatever stale `functions/lib` was on disk.
 
 ## Workflows
 
