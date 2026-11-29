@@ -27,3 +27,6 @@ Thumbs.db
 # Firebase CLI debug logs (written by deploy/emulators)
 firebase-debug.log
 firebase-debug.*.log
+
+# Claude Code local state (worktrees, local settings)
+.claude/

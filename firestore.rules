@@ -237,11 +237,14 @@ service cloud.firestore {
         allow delete: if isMemberOf(familyDoc(familyId));
       }
 
-      // Append-only history of bonus grants, visible to parents.
+      // Append-only history of bonus grants, visible to parents. `expireAt`
+      // (90 days) lets a TTL policy delete old grants; optional so older
+      // clients that don't send it can still log.
       match /bonusLog/{id} {
         allow read: if isMemberOf(familyDoc(familyId));
         allow create: if isMemberOf(familyDoc(familyId))
-          && request.resource.data.keys().hasOnly(['minutes', 'date', 'grantedBy', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['minutes', 'date', 'grantedBy', 'createdAt', 'expireAt'])
+          && optTimestamp('expireAt')
           && request.resource.data.minutes is int
           && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 1440
           && request.resource.data.date is string

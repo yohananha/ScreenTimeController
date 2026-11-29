@@ -552,6 +552,10 @@ describe("bonus time", () => {
     await assertFails(setDoc(bonus(USER), { date: "2026-10-22", extraMinutes: 30, extra: 1 }));
     await assertFails(setDoc(bonus(STRANGER), { date: "2026-10-22", extraMinutes: 30 }));
   });
+  it("log entries may carry a timestamp expireAt for the TTL policy", async () => {
+    await assertSucceeds(setDoc(doc(log(USER)), { ...entry(USER), expireAt: Timestamp.fromMillis(Date.now() + 86_400_000) }));
+    await assertFails(setDoc(doc(log(USER)), { ...entry(USER), expireAt: "never" }));
+  });
   it("log entries must be attributed to the writer and are append-only", async () => {
     await assertFails(setDoc(doc(log(USER)), entry(OWNER)));
     await assertFails(setDoc(doc(log(USER)), { ...entry(USER), minutes: 0 }));
