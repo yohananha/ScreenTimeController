@@ -65,6 +65,11 @@ fun LanguageSection(viewModel: LanguageViewModel = hiltViewModel()) {
             selected = selected == "he",
             onClick = { pick("he") },
         )
+        LanguageRow(
+            label = stringResource(R.string.settings_language_ru),
+            selected = selected == "ru",
+            onClick = { pick("ru") },
+        )
         Text(
             stringResource(R.string.settings_language_hint),
             style = PeachPlum.typography.caption,

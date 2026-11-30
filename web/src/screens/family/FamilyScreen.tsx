@@ -50,7 +50,14 @@ export function FamilyScreen({ familyId, uid }: { familyId: string; uid: string 
       })
     : [];
 
-  const languageValue = current === 'en' ? t('settings.languageEnglish') : current === 'he' ? t('settings.languageHebrew') : t('settings.languageSystem');
+  const languageValue =
+    current === 'en'
+      ? t('settings.languageEnglish')
+      : current === 'he'
+        ? t('settings.languageHebrew')
+        : current === 'ru'
+          ? t('settings.languageRussian')
+          : t('settings.languageSystem');
   const notificationsValue =
     notifications.status === 'granted'
       ? t('settings.notificationsOn')
@@ -404,6 +411,7 @@ function LanguagePicker({ current, onSelect }: { current: LangTag | null; onSele
     { tag: null, label: t('settings.languageSystem') },
     { tag: 'en', label: t('settings.languageEnglish') },
     { tag: 'he', label: t('settings.languageHebrew') },
+    { tag: 'ru', label: t('settings.languageRussian') },
   ];
   return (
     <div>
