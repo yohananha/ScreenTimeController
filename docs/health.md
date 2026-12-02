@@ -1,6 +1,7 @@
 # Code health
 
-> Snapshot as of **2026-11-28**, `main` at `370dc28` (v0.1.29). 105 commits since 2026-06-17.
+> Size, hotspot and file metrics measured at `370dc28` (v0.1.29, 2026-10-29); 105 commits since
+> 2026-06-17. Statuses (fixed items, risks, backlog) updated through **2026-11-29** (v0.1.31).
 > Refresh with the commands at the bottom.
 
 ## Summary
@@ -75,8 +76,8 @@ All fixed on 2026-11-28:
 - ~~README: Cloud Functions table missing `deleteFamily` / `deleteAccount`~~ → added.
 - ~~README daily-flow table named Sprout-era tabs (Limits, Requests, Codes)~~ → Rules, Today, Unlock, plus
   the bonus row.
-- ~~TESTING.md claimed the Kover gate runs on every PR~~ → now says local-only until it's re-enabled
-  (backlog #4).
+- ~~TESTING.md claimed the Kover gate runs on every PR~~ → the gate was re-enabled the same day
+  (backlog #4), so TESTING.md now accurately says CI runs `:koverVerifyCi` on every PR (20% floor).
 - ~~`LimitsProvider.kt` "Phase 2 / Phase 4" comment~~ → describes the actual bindings.
 - Root `plan.md` (the completed Sprout v4 font plan) moved to `docs/archive/`.
 

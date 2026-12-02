@@ -20,7 +20,8 @@ show a system notification on web. They appear in-app as a [`ForegroundToast`](.
 1. `loadMemberTokens`: every uid in `roles` **whose own `users/{uid}.familyId` still points at this
    family**. A removed member, or one who switched families, stops getting pushes.
 2. Sends in batches of 500, with `android.priority = high`. Title and body are localized from
-   `settings/language` ([`strings.ts`](../../functions/src/strings.ts)).
+   `settings/language` ([`strings.ts`](../../functions/src/strings.ts)): English, Hebrew or Russian, and
+   English for any other code.
 3. `pruneTokens`: removes tokens FCM reports as `registration-token-not-registered` or
    `invalid-registration-token`.
 4. Clean-up of an old layout: `families/{id}.fcmTokens` is deleted if present (tokens used to live there,
