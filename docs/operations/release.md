@@ -33,6 +33,7 @@ functions if they changed). Shipping one without the other leaves parents on a s
 | File | Trigger | Does |
 |---|---|---|
 | [`ci.yml`](../../.github/workflows/ci.yml) | PR, push to `main` | JVM tests, functions tests, rules tests, web typecheck/lint/test/build, Android lint, hardcoded-string guards |
+| [`docs-check.yml`](../../.github/workflows/docs-check.yml) | PR to `main` (also re-runs when the description is edited) | Fails if mapped code changed without its docs, unless the description says `Docs: not needed` ([docs/README.md](../README.md#keeping-these-docs-honest)) |
 | [`release.yml`](../../.github/workflows/release.yml) | `v*` tag push | CI + instrumented Compose UI tests on emulators (mobile API 34, TV API 34) |
 | [`publish-release.yml`](../../.github/workflows/publish-release.yml) | manual | Builds and publishes the APK release (see above) |
 

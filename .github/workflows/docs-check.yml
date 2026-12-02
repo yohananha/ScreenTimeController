@@ -1,0 +1,32 @@
+name: Docs check
+
+# Every PR is checked against docs/: if it changes code that a doc describes (scripts/doc-map.txt),
+# it must update that doc or say "Docs: not needed" in the PR description.
+# A separate workflow (not a job in ci.yml) so that editing the PR description re-runs only this check.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Docs updated with code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check changed code against docs/
+        env:
+          # Passed through env, never interpolated into the script, so PR text can't inject commands.
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/check-docs-updated.sh "origin/$BASE_REF"

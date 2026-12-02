@@ -50,6 +50,7 @@ import type { InstalledApp } from '../models/InstalledApp';
 import type { PairedDevice } from '../models/PairedDevice';
 import { DEFAULT_DEVICE_NAME } from '../models/PairedDevice';
 import type { Announcement } from '../models/Announcement';
+import type { LangTag } from '../i18n/i18n';
 
 // ── field/path constants (verbatim from FirestoreRepository.kt's companion object) ──
 const FIELD_MINUTES = 'dailyLimitMinutes';
@@ -397,37 +398,37 @@ export async function clearLockout(familyId: string): Promise<void> {
 
 // ── language ────────────────────────────────────────────────────────────────
 // What the TV (and server-rendered push) render — same families/{id}/settings/language
-// doc the mobile app writes. Bare "en"/"he" only; see functions/src/strings.ts.
+// doc the mobile app writes. Bare "en"/"he"/"ru" only; see functions/src/strings.ts.
 
-export function subscribeLanguage(familyId: string, cb: (tag: 'en' | 'he' | null) => void): Unsubscribe {
+export function subscribeLanguage(familyId: string, cb: (tag: LangTag | null) => void): Unsubscribe {
   return onSnapshot(
     doc(db, 'families', familyId, 'settings', 'language'),
     (snap) => {
       const tag = snap.data()?.code as string | undefined;
-      cb(tag === 'en' || tag === 'he' ? tag : null);
+      cb(tag === 'en' || tag === 'he' || tag === 'ru' ? tag : null);
     },
     () => cb(null),
   );
 }
 
-export async function setLanguage(familyId: string, tag: 'en' | 'he'): Promise<void> {
+export async function setLanguage(familyId: string, tag: LangTag): Promise<void> {
   await setDoc(doc(db, 'families', familyId, 'settings', 'language'), { code: tag }, { merge: true });
 }
 
 /** The signed-in user's own portable language preference; null = follow device. */
-export function subscribeUserLanguage(uid: string, cb: (tag: 'en' | 'he' | null) => void): Unsubscribe {
+export function subscribeUserLanguage(uid: string, cb: (tag: LangTag | null) => void): Unsubscribe {
   return onSnapshot(
     doc(db, 'users', uid),
     (snap) => {
       const tag = snap.data()?.language as string | undefined;
-      cb(tag === 'en' || tag === 'he' ? tag : null);
+      cb(tag === 'en' || tag === 'he' || tag === 'ru' ? tag : null);
     },
     () => cb(null),
   );
 }
 
 /** null clears the preference (back to "follow device"); always merges so familyId/displayName survive. */
-export async function setUserLanguage(uid: string, tag: 'en' | 'he' | null): Promise<void> {
+export async function setUserLanguage(uid: string, tag: LangTag | null): Promise<void> {
   await setDoc(doc(db, 'users', uid), { language: tag ?? deleteField() }, { merge: true });
 }
 
