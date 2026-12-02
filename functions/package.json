@@ -14,7 +14,8 @@
     "logs": "firebase functions:log",
     "test": "firebase emulators:exec --project=demo-screentime --only firestore,auth \"jest --runInBand --coverage\"",
     "test:rules": "firebase emulators:exec --project=demo-screentime --only firestore \"jest --runInBand test/rules\"",
-    "test:unit": "jest --runInBand src/__tests__"
+    "test:unit": "jest --runInBand src/__tests__",
+    "stats": "node scripts/usageStats.js"
   },
   "engines": {
     "node": "22"
