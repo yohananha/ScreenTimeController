@@ -1,0 +1,61 @@
+# Code path → docs that describe it. Read by scripts/check-docs-updated.sh (the "Docs check" CI job).
+#
+# Format:  <extended regex on the repo-relative path>  ->  <doc> [<doc> ...]
+# A PR that changes a matching file must also change AT LEAST ONE of the listed docs, or its body must
+# contain a line starting "Docs: not needed". Test files are ignored. Doc paths are relative to docs/.
+# Blank lines and lines starting with # are ignored. Keep regexes anchored with ^.
+
+# ── Security boundary and data ─────────────────────────────────────────────
+^firestore\.rules$                                         -> data-model.md cross-cutting/security-model.md
+^firestore\.indexes\.json$                                 -> data-model.md flows/11-account-deletion.md
+^shared/src/main/java/com/screentime/shared/firestore/FirestoreRepository\.kt$ -> data-model.md flows/
+^web/src/firebase/firestoreRepository\.ts$                 -> data-model.md flows/
+^shared/src/main/java/com/screentime/shared/model/         -> data-model.md flows/
+^web/src/models/(constants|LockoutSettings)\.ts$           -> data-model.md flows/04-enforcement.md flows/06-unlock-codes.md
+^shared/src/main/java/com/screentime/shared/room/          -> data-model.md
+
+# ── Cloud Functions ────────────────────────────────────────────────────────
+^functions/src/(index|codes|rateLimit)\.ts$                -> flows/ cross-cutting/security-model.md data-model.md
+^functions/src/strings\.ts$                                -> cross-cutting/i18n-rtl.md flows/09-notifications.md
+^functions/src/deletion\.ts$                               -> flows/11-account-deletion.md
+^functions/src/retention\.ts$                              -> data-model.md flows/11-account-deletion.md
+
+# ── Flows ──────────────────────────────────────────────────────────────────
+^web/src/(app/AuthGate\.tsx|hooks/useAuthState\.ts|firebase/familyIdProvider\.ts)$ -> flows/01-family-onboarding.md architecture.md
+^web/src/screens/onboarding/                               -> flows/01-family-onboarding.md
+^shared/src/main/java/com/screentime/shared/auth/          -> architecture.md flows/01-family-onboarding.md flows/02-tv-pairing.md
+^tv/src/main/java/com/screentime/tv/(PermissionState|MainActivity)\.kt$ -> flows/02-tv-pairing.md
+^tv/src/main/java/com/screentime/tv/ui/pairing/            -> flows/02-tv-pairing.md
+^tv/src/main/java/com/screentime/tv/ScreenTimeTvApp\.kt$   -> architecture.md
+^tv/src/main/java/com/screentime/tv/usage/DailyResetWorker\.kt$ -> flows/07-bonus-time.md flows/08-trusted-clock.md
+^tv/src/main/java/com/screentime/tv/usage/                 -> flows/03-usage-tracking.md
+^tv/src/main/java/com/screentime/tv/service/               -> flows/04-enforcement.md
+^tv/src/main/java/com/screentime/tv/overlay/BlockOverlayController\.kt$ -> flows/04-enforcement.md cross-cutting/i18n-rtl.md
+^tv/src/main/java/com/screentime/tv/overlay/RequestController\.kt$ -> flows/05-time-requests.md
+^tv/src/main/java/com/screentime/tv/overlay/CodeRedeemer\.kt$ -> flows/06-unlock-codes.md
+^web/src/hooks/(useRequests|useCodes|useLockout)\.ts$     -> flows/05-time-requests.md flows/06-unlock-codes.md
+^shared/src/main/java/com/screentime/shared/limits/BonusStore\.kt$ -> flows/07-bonus-time.md
+^shared/src/main/java/com/screentime/shared/time/          -> flows/08-trusted-clock.md
+^tv/src/main/java/com/screentime/tv/time/                  -> flows/08-trusted-clock.md
+^web/src/(hooks/useFamilyToday|models/localDate)\.ts$      -> flows/08-trusted-clock.md
+^web/src/firebase/(push|messaging)\.ts$                    -> flows/09-notifications.md
+^web/public/firebase-messaging-sw\.js$                     -> flows/09-notifications.md
+^shared/src/main/java/com/screentime/shared/update/        -> flows/10-updates-whatsnew.md
+^web/src/hooks/(useVersionCheck|useTvUpdateHint|useAnnouncement)\.ts$ -> flows/10-updates-whatsnew.md
+^web/vite\.config\.ts$                                     -> flows/10-updates-whatsnew.md
+^web/src/hooks/useAccountDeletion\.ts$                     -> flows/11-account-deletion.md
+
+# ── Cross-cutting ──────────────────────────────────────────────────────────
+^web/src/i18n/(i18n|functionsErrors)\.ts$                  -> cross-cutting/i18n-rtl.md
+^mobile/src/main/res/xml/locales_config\.xml$              -> cross-cutting/i18n-rtl.md
+^tv/src/main/java/com/screentime/tv/locale/                -> cross-cutting/i18n-rtl.md
+^shared/src/main/java/com/screentime/shared/format/BidiText\.kt$ -> cross-cutting/i18n-rtl.md
+^scripts/check-hardcoded-strings                           -> cross-cutting/i18n-rtl.md
+^design/i6c-peach-plum/tokens\.json$                       -> cross-cutting/design-system.md
+^(web/src/theme|mobile/src/main/java/com/screentime/mobile/ui/theme|tv/src/main/java/com/screentime/tv/ui/theme)/ -> cross-cutting/design-system.md
+
+# ── Operations ─────────────────────────────────────────────────────────────
+^\.github/workflows/                                       -> operations/release.md
+^firebase\.json$                                           -> operations/release.md operations/local-dev.md
+^scripts/test-all\.ps1$                                    -> operations/local-dev.md
+^scripts/(check-docs-updated\.sh|doc-map\.txt)$            -> README.md
