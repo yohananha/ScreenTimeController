@@ -30,3 +30,6 @@ firebase-debug.*.log
 
 # Claude Code local state (worktrees, local settings)
 .claude/
+
+# Usage-stats output (functions/scripts/usageStats.js)
+functions/scripts/usage-stats/
