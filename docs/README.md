@@ -33,7 +33,7 @@ End-to-end walkthroughs across TV ↔ Firestore ↔ Cloud Functions ↔ web/mobi
 ## Cross-cutting
 
 - [Security model](cross-cutting/security-model.md): roles, rules, why privileged writes are Cloud Functions
-- [i18n and RTL](cross-cutting/i18n-rtl.md): English/Hebrew, `values-iw`, bidi, string guards
+- [i18n and RTL](cross-cutting/i18n-rtl.md): English/Hebrew/Russian, `values-iw`, bidi, plurals, adding a language
 - [Design system](cross-cutting/design-system.md): Peach-Plum tokens across web, mobile and TV
 
 ## Operations

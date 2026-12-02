@@ -26,7 +26,7 @@ families/{familyId}              ownerUid, roles{uid: admin|user}, devices[]
   settings/lockout               durationMinutes, mode(timer|parent), locked, lockedUntil,
                                  failureCount, failureWindowStart, lockedAt,
                                  lockoutCount, lockoutWindowStart   — counters are server-only
-  settings/language              code ("en" | "he")
+  settings/language              code ("en" | "he" | "ru")
   settings/timezone              zone (IANA)          — defines "today" on the TV
 
 devices/{deviceId}               familyId, name, lastSeen   — created only by claimTvPairing
@@ -49,8 +49,8 @@ config/announcement              id, active, title, body, ctaEmail, emailSubject
 | `settings/lockout` | config + unlock | ✓ | ✓ | clear an *expired timer* lock only | set lock / counters |
 | `devices/{id}` | rename | rename | rename + delete | stamp `lastSeen` | create |
 
-Note that "member" (`user` role) can already edit limits. The rules use `isMemberOf` for limits, not
-`isAdminOf`. The README's role table under-describes this.
+Note that "member" (`user` role) can edit limits too: the rules use `isMemberOf` for limits, not
+`isAdminOf`.
 
 ## Room (TV, encrypted)
 
