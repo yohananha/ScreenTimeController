@@ -50,7 +50,7 @@ End-to-end walkthroughs across TV ↔ Firestore ↔ Cloud Functions ↔ web/mobi
   runs [`scripts/check-docs-updated.sh`](../scripts/check-docs-updated.sh) on every PR. If the PR changes a
   file listed in [`scripts/doc-map.txt`](../scripts/doc-map.txt) but none of that file's docs, the check
   fails, unless the PR description has a line starting `Docs: not needed` with a reason. The PR template
-  asks the same question, and the root [`CLAUDE.md`](../CLAUDE.md) tells Claude sessions to do this before
+  asks the same question, and the root [`AGENTS.md`](../AGENTS.md) tells AI agents to do this before
   opening a PR. Run it locally with `bash scripts/check-docs-updated.sh origin/main`.
 - When you add code that a doc describes, add a line for it to `scripts/doc-map.txt`, or the check won't
   notice the next time it changes.
