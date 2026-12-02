@@ -46,6 +46,14 @@ End-to-end walkthroughs across TV ↔ Firestore ↔ Cloud Functions ↔ web/mobi
 - Link to files, not line numbers. Line numbers go stale with every edit.
 - When a PR changes a flow's behaviour (a new precedence rule, a new field, a new constant), update that
   flow's doc in the same PR.
+- **This is enforced.** The *Docs check* workflow ([`docs-check.yml`](../.github/workflows/docs-check.yml))
+  runs [`scripts/check-docs-updated.sh`](../scripts/check-docs-updated.sh) on every PR. If the PR changes a
+  file listed in [`scripts/doc-map.txt`](../scripts/doc-map.txt) but none of that file's docs, the check
+  fails, unless the PR description has a line starting `Docs: not needed` with a reason. The PR template
+  asks the same question, and the root [`AGENTS.md`](../AGENTS.md) tells AI agents to do this before
+  opening a PR. Run it locally with `bash scripts/check-docs-updated.sh origin/main`.
+- When you add code that a doc describes, add a line for it to `scripts/doc-map.txt`, or the check won't
+  notice the next time it changes.
 - Constants quoted in docs (TTLs, attempt limits) are copied from code. Each doc names the file they
   come from, so check there if in doubt.
 - [health.md](health.md) is a dated snapshot. Refresh it with the commands at its bottom every few releases.

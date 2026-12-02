@@ -15,6 +15,7 @@ details are in [TESTING.md](../../TESTING.md). This page is the short version.
 | Functions tests | `cd functions && npm test` |
 | Rules tests | `cd functions && npm run test:rules` (Firestore emulator) |
 | Web tests | `cd web && npm test` / `npm run typecheck` / `npm run lint` |
+| Docs check (same as CI) | `bash scripts/check-docs-updated.sh origin/main` |
 
 ## Stubs
 
