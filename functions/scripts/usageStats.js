@@ -5,10 +5,10 @@
  * aggregated JSON files, one per dashboard section, as {rows, meta}.
  *
  *   gcloud auth application-default login
- *   GCLOUD_PROJECT=<project-id> DEV_EMAIL=<your-google-email> node scripts/usageStats.js [outDir]
+ *   GCLOUD_PROJECT=<project-id> [DEV_EMAIL=<your-google-email>] node scripts/usageStats.js [outDir]
  *
- * DEV_EMAIL is the owner of your own (test) family, which is left out of every
- * number; no address is written to the output. outDir defaults to
+ * Optional DEV_EMAIL leaves out the family that address owns (e.g. your own
+ * test family); unset, every family counts. No address is written to the output. outDir defaults to
  * scripts/usage-stats/ (gitignored). Upload the files to the dashboard's
  * sources to refresh it. AS_OF=<ISO time> pins "now" for reproducible windows.
  *
@@ -277,7 +277,7 @@ function analyze(r) {
 
   const meta = [
     { label: "usageStats.js", value: fs.readFileSync(__filename, "utf8"), type: "code", lang: "javascript" },
-    { label: "Input", value: `Read-only Firestore + Firebase Auth export of project ${process.env.GCLOUD_PROJECT}; developer's own family, duplicate families and pre-launch test families excluded` },
+    { label: "Input", value: `Read-only Firestore + Firebase Auth export of project ${process.env.GCLOUD_PROJECT}; excluded: ${dev ? "the DEV_EMAIL family, " : ""}duplicate families and pre-launch test families` },
     { label: "As of", value: new Date(NOW).toISOString() },
   ];
   fs.mkdirSync(OUT_DIR, { recursive: true });

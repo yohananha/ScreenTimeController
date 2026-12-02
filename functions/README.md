@@ -39,11 +39,12 @@ Counts how many families, parents and TVs really use the app, for the
 
 ```bash
 gcloud auth application-default login
-GCLOUD_PROJECT=<project-id> DEV_EMAIL=<your-google-email> npm run stats
+GCLOUD_PROJECT=<project-id> npm run stats
 ```
 
-Your own family (owned by `DEV_EMAIL`) is excluded, as are families that never
-connected a TV and are duplicates of a working family or pre-date the launch. Anonymized JSON files land
+Families that never connected a TV and are duplicates of a working family or
+pre-date the launch are excluded. Set `DEV_EMAIL=<email>` to also leave out the
+family that address owns. Anonymized JSON files land
 in `scripts/usage-stats/` (gitignored); upload them to the dashboard's sources
 to refresh it.
 
