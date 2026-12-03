@@ -1,5 +1,7 @@
 # Screen Time Controller
 
+**English** | [Русский](README.ru.md)
+
 A parental control system built from two clients that talk to each other through Firebase:
 
 - **TV app** — runs on the family's Android TV, tracks per-app usage, and blocks apps the moment their daily limit is hit.

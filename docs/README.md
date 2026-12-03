@@ -38,7 +38,7 @@ End-to-end walkthroughs across TV ↔ Firestore ↔ Cloud Functions ↔ web/mobi
 
 ## Operations
 
-- [Release](operations/release.md): version bump, APK release, **web deploy**
+- [Release](operations/release.md): version bump, APK release, **web deploy**, README download links (`README.md` and `README.ru.md`)
 - [Local development](operations/local-dev.md): emulators, stubs, running each app
 
 ## Keeping these docs honest

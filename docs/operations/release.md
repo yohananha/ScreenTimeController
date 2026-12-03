@@ -10,7 +10,8 @@ functions if they changed). Shipping one without the other leaves parents on a s
    `versionCode += 1`, `versionName = "0.1.N"`. Both modules must match; the publish workflow checks this.
 2. Mobile: add a [`WhatsNewRegistry`](../../mobile/src/main/java/com/screentime/mobile/whatsnew/WhatsNewRegistry.kt)
    entry. Web: optionally update `config/announcement` in the console.
-3. Update the README beta download links to the new tag.
+3. Update the beta download links to the new tag in **both** `README.md` and `README.ru.md`
+   (the Russian README repeats the same `releases/download/v0.1.N-beta/...` links).
 4. Merge to `main` with green CI.
 5. **Publish APKs**: Actions → *Publish beta release* (`publish-release.yml`) with `tag = v0.1.N-beta`
    and Markdown notes. It checks the tag matches `versionName`, builds both debug APKs with the
