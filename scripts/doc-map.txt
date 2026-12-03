@@ -55,6 +55,8 @@
 ^(web/src/theme|mobile/src/main/java/com/screentime/mobile/ui/theme|tv/src/main/java/com/screentime/tv/ui/theme)/ -> cross-cutting/design-system.md
 
 # ── Operations ─────────────────────────────────────────────────────────────
+# The Russian README repeats the beta download links that release step 3 updates by hand.
+^README\.ru\.md$                                           -> operations/release.md
 ^\.github/workflows/                                       -> operations/release.md
 ^firebase\.json$                                           -> operations/release.md operations/local-dev.md
 ^scripts/test-all\.ps1$                                    -> operations/local-dev.md
